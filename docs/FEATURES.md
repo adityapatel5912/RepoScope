@@ -1,6 +1,6 @@
 # RepoScope — features
 
-This is the current feature set (package **2.0.0**, extension **2.0.1**).
+This is the current feature set (package **2.8.0**, local extension **2.8.0**, Open VSX **2.0.1**).
 Every feature below is either implemented and verified, implemented with a
 stated limit, or explicitly marked as planned. The four remaining manual
 checks live in [`VERIFICATION_CHECKLIST.md`](VERIFICATION_CHECKLIST.md).
@@ -62,13 +62,13 @@ generated code can be missed. This is stated rather than hidden.
 - **Edit:** double-click or use the drawer action to open a file in the editor
   integration.
 
-**Mind-map projection (V2.5):** the backend exposes a frozen
-`GET /api/mindmap?include_symbols=true&max_nodes=20000` contract. It projects
-the same graph into `root → pillar → folder → file → symbol`, with six
-server-classified pillars and deterministic ordering. The vertical Mind Map
-view beside the dependency canvas is Phase 2 work; at this snapshot the
-endpoint and payload are frozen, and the dependency canvas remains the default
-view. The full payload is documented in [API.md](API.md#get-apimindmap).
+**Mind-map projection (V2.5+):** the backend exposes the frozen
+`GET /api/mindmap?include_symbols=true&max_nodes=20000` contract, projecting
+the graph into `root → pillar → folder → file → symbol` with six server-classified
+pillars and deterministic ordering. The interactive **Mind Map** view (`TB` and
+`LR` layouts, search, expand/collapse, and accessible tree outline) is shipped
+in the TopBar view switcher alongside the **Graph** view. The full payload is
+documented in [API.md](API.md#get-apimindmap).
 
 **Limits:** the grouped view is a rendering collapse, not a second graph. The
 full graph is still returned by the API. Very large repositories beyond the
@@ -346,7 +346,7 @@ before use.
 
 - `GET /api/health`: uptime, memory, provider key counts, version, graph
   `schema_version`, and cached node/edge counts without building a graph.
-- The version is **2.0.0**, matching `pyproject.toml`; a regression test fails
+- The version matches `pyproject.toml` (**2.8.0**); a regression test fails
   if the two drift.
 - Provider/model/base URL configuration through `.env`.
 - Legacy single-key variables accepted.

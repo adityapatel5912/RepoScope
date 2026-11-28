@@ -169,3 +169,16 @@ def test_security_scan_requires_repo(client, monkeypatch):
     monkeypatch.setattr(main, "load_state", lambda: {"repo": None, "local_path": None})
     res = client.post("/api/security/scan", json={})
     assert res.status_code == 400
+
+
+def test_security_scan_local_mode_repo_without_slash(client, tmp_path, monkeypatch):
+    (tmp_path / ".env").write_text("TOKEN=ghp_" + "D" * 36 + "\n")
+    state = {"repo": "local-project", "local_path": str(tmp_path), "readme": "# x"}
+    monkeypatch.setattr(main, "load_state", lambda: state)
+
+    res = client.post("/api/security/scan", json={})
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert data["ok"] is True
+    assert data["repo"] == "local-project"
+    assert data["summary"]["SECRET"] >= 1

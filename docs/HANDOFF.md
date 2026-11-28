@@ -1,8 +1,7 @@
 # Handoff
 
-**Current release:** package **2.0.0**, extension **2.0.1**.
-**State:** code complete for the v2.0 scope; documentation updated; the
-automated evidence is recorded. The four manual checks remain open.
+**Current release:** package **2.8.0**, local extension **2.8.0** (Open VSX currently serves **2.0.1**).
+**State:** code complete for the v2.8.0 scope; documentation synchronized; automated checks recorded below. The four manual release checks remain open.
 **License:** RepoScope Source-Available License 1.0 — use and modify in your
 own projects, but no republishing or commercial exploitation without written
 permission. It is **not** OSI Open Source.
@@ -11,14 +10,15 @@ permission. It is **not** OSI Open Source.
 
 | Path | Contents |
 |---|---|
-| `backend/` | FastAPI app, Tree-sitter parsers, graph builder/store, local watcher, analysis, MCP server |
-| `frontend/` | React + Vite + TypeScript canvas, chat, impact, tours, Student Mode, PR Bot |
-| `cli/` | `reposcope` and `reposcope-mcp` entry points |
-| `extensions/vscode/` | VS Code / Cursor / VSCodium extension, version 2.0.1 |
+| `backend/` | FastAPI app, Tree-sitter parsers, graph builder/store, local watcher, analysis, 6-engine security suite, taint engine, impact simulator, reverse-prompt compiler, scaffolder, MCP server |
+| `frontend/` | React + Vite + TypeScript canvas, Mind Map V2, chat with AST citations & action cards, impact, tours, Student Mode, security suite, harness configurator |
+| `cli/` | `reposcope` (`run`, `index`, `mcp`, `security`, `scaffold`, `version`) and `reposcope-mcp` entry points |
+| `packages/reposcope-mcp/` | Node NPX wrapper (`npx reposcope-mcp`) |
+| `extensions/vscode/` | VS Code / Cursor / VSCodium extension, version 2.8.0 (`reposcope-2.8.0.vsix`) |
 | `docs/` | Current documentation, screenshots, QA report, verification checklist |
-| `RepoScope_v2_Pitch_Deck.pdf` / `.pptx` | Approved 14-slide v2.0 pitch deck, PDF preview and editable source |
+| `RepoScope_v2.8_Pitch_Deck.pdf` / `.pptx` | Approved 14-slide v2.8 pitch deck, PDF preview and editable source |
 | `scripts/` | QA and maintenance scripts |
-| `benchmarks/` | Repo-map token-saving benchmark and committed results |
+| `benchmarks/` | Repo-map & TOON token-saving benchmarks and committed results |
 
 ## Run it
 
@@ -50,21 +50,15 @@ python -m mcp_server.server --root ..
 
 ## Current verification
 
-Verified in this session:
+Verified in this session (`2026-11-28`):
 
-- backend: **335 tests passed**;
-- frontend TypeScript: clean;
-- frontend production build: success (`assets/index-CMSb0cnC.js`);
-- health contract: `/api/health` returns **2.0.0**, matching `pyproject.toml`;
-- local mode: health 200, **348 files, 1,863 nodes, 3,419 edges**, watcher on;
-- browser preview: native picker selected **75 files, 315 nodes, 310 edges**;
-  cancel and refusal paths behaved correctly; no upload was observed;
-- VS Code extension **2.0.1** in VS Code 1.143.0: Activity map, status bar,
-  CodeLens, Explorer menu, URI handler, offline/recovery;
-- Open VSX: **2.0.1**, **288 downloads**, searchable, direct page HTTP 200;
-- CSP / WebAssembly: parser and five grammars load under production CSP;
-- MCP stdio sweep: **8 tools, 5 resources, 3 read rounds, clean ping**;
-- OpenCode MCP status: `✓ reposcope connected`.
+- backend pytest: **587 passed, 1 skipped** (`cd backend && python -m pytest -q`);
+- Python bytecode & environment: `python -m compileall -q backend cli` clean, `python -m pip check` clean ("No broken requirements found");
+- Playwright E2E harness (`python scripts/qa.py`): **34 passed in 2.9m** (J22 50k traversal: `48.8ms` descendants / `46.6ms` ancestors);
+- live Chrome DevTools QA against local server (`127.0.0.1:4100`, 651 files / 2,828 nodes / 4,944 edges): `POST /api/security/scan -> 200`, `POST /api/impact/analyze -> 200`, `GET /api/harness/* -> 200`, `GET /api/onboard/curriculum -> 200`, `POST /api/onboard -> 200`, `GET /api/mindmap -> 200`, zero 4xx/5xx, zero console errors, zero horizontal overflow at `1600x900` and `1280x800`;
+- frontend TypeScript & Vite build (`npx tsc --noEmit && npm run build`): clean (11.74s);
+- VS Code extension tests (`extensions/vscode` `npm test`): **20/20 passed**.
+- health contract: `/api/health` returns **2.8.0**, matching `pyproject.toml`.
 
 The remaining manual checks are:
 
@@ -119,5 +113,5 @@ OpenRouter → Groq → NVIDIA chain.
 | What is verified? | [QA_REPORT.md](QA_REPORT.md) |
 | What is still manual? | [VERIFICATION_CHECKLIST.md](VERIFICATION_CHECKLIST.md) |
 | How do I run/publish it? | [DEVELOPMENT.md](DEVELOPMENT.md), [DEPLOYMENT.md](DEPLOYMENT.md) |
-| How do I present it? | [v2.0 pitch deck](../RepoScope_v2_Pitch_Deck.pdf), [editable PPTX](../RepoScope_v2_Pitch_Deck.pptx) |
+| How do I present it? | [v2.8 pitch deck](../RepoScope_v2.8_Pitch_Deck.pdf), [editable PPTX](../RepoScope_v2.8_Pitch_Deck.pptx) |
 | What is still planned? | [ROADMAP_V2.md](ROADMAP_V2.md) |

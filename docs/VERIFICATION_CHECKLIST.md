@@ -1,8 +1,8 @@
-# RepoScope v2.0 — remaining verification checklist
+# RepoScope v2.8.0 — remaining verification checklist
 
 **Status: OPEN.** Only four manual checks remain: **3, 4, 8, and 9**.
 
-- Release under test: backend/package **2.0.0**, extension **2.0.1**
+- Release under test: backend/package **2.8.0**, local VSIX **2.8.0** (Open VSX currently serves **2.0.1**)
 - Checklist updated: 2026-10-25
 - Do not tick a box because the code "looks right". Run it.
 - If a check fails, leave it unchecked and add a short note with the date,
@@ -20,14 +20,14 @@ is the manual gate, not the full test log.
 Install the current VSIX in both editors:
 
 ```powershell
-cursor --install-extension extensions/vscode/reposcope-2.0.1.vsix
-codium --install-extension extensions/vscode/reposcope-2.0.1.vsix
+cursor --install-extension extensions/vscode/reposcope-2.8.0.vsix
+codium --install-extension extensions/vscode/reposcope-2.8.0.vsix
 ```
 
 The default backend is `http://127.0.0.1:8000`; for local mode, point
 `reposcope.backendUrl` at `http://127.0.0.1:4100`.
 
-- [ ] The extension installs and appears as version **2.0.1**.
+- [ ] The extension installs and appears as version **2.8.0**.
 - [ ] The **RepoScope** Activity Bar view loads a focus-first mini-graph.
 - [ ] The status bar and **View Callers** CodeLens show graph data.
 - [ ] The Explorer menu reads **RepoScope: Focus this node in the canvas** and
@@ -52,7 +52,7 @@ explicit approval.
 
 - [ ] The approved deploy completes successfully.
 - [ ] `https://<render-host>/api/health` returns **200**.
-- [ ] The response reports version **2.0.0**, matching `pyproject.toml`.
+- [ ] The response reports version **2.8.0**, matching `pyproject.toml`.
 - [ ] The frontend rewrite still points at the deployed Render hostname.
 
 ## 9. VS Code Marketplace

@@ -7,6 +7,17 @@ on a separate marketplace.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Wrap-up polish across UI, caching, CLI, and QA.**
+  - Lifted `ReversePromptModal` and `ScaffoldModal` event handling to `App.tsx` so chat action cards work in both Graph and Mind Map views, and auto-expanded the sidebar when sidebar-bound chat actions are triggered.
+  - Synced TopBar `Track` / `Incident` modes with `SecurityPanel` tabs and wrapped BYOK password inputs in `<form>` elements to eliminate browser DOM console warnings.
+  - Wired `reposcope scaffold` in `cli/main.py` and `packages/reposcope-mcp/bin/reposcope-mcp.js` so `npx reposcope-mcp scaffold` executes deterministically, and added checkout `PYTHONPATH` fallback for zero-install runs.
+  - Updated `backend/main.py` feature endpoints and `orchestrator.py` to reuse live watcher / cached graphs via `_resolve_graph_for_repo()`, and guarded local-mode `repo` names without `/` in `security_scan` and `repo_check` (caught during live Chrome DevTools QA).
+  - Fixed `.github/workflows/pr-impact.yml` SARIF extraction to read `.sarif_doc` when present, made `citations.spec.ts` self-contained via fixture loading, and cleaned hardcoded local screenshot paths out of Playwright E2E specs.
+
+## [2.8.0] — 2026-10-28
+
 ### Added
 
 - **Churn, hotspots, bus factor, time machine & incident triage polish (Phase 10, V2.7).**

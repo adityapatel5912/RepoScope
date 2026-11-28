@@ -21,10 +21,7 @@ import LayerNode, { NODE_W, NODE_H, CHILD_W, RANK_CONFIGS, type LayerNodeData } 
 import { classify, LAYER_STYLE, type Layer } from "./graph/layerClassifier";
 import EmptyState from "./EmptyState";
 import GraphControls from "./GraphControls";
-import ReversePromptModal from "./ReversePromptModal";
-import ScaffoldModal from "./ScaffoldModal";
 import { exportGraphPng, exportGraphSvg } from "../utils/graphExport";
-import { generateReversePrompt, generateScaffold, type Scaffold } from "../api/features";
 import { getHotspots, churnColor, churnLabel } from "../api/analysis";
 import { toast } from "./Toasts";
 import { log } from "../utils/logger";
@@ -1285,6 +1282,11 @@ interface InnerProps {
   impactDirect?: string[];
   impactTransitive?: string[];
   tourState?: TourGraphState | null;
+  onReversePrompt?: () => void;
+  onScaffold?: () => void;
+  promptBusy?: boolean;
+  scaffoldBusy?: boolean;
+  onSelectedNodeChange?: (id: string | null) => void;
 }
 
 function GraphInner({
@@ -1293,10 +1295,14 @@ function GraphInner({
   highlightNode = null, impactTarget = null,
   impactDirect = [], impactTransitive = [],
   tourState = null,
+  onReversePrompt, onScaffold, promptBusy = false, scaffoldBusy = false, onSelectedNodeChange,
 }: InnerProps) {
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
   const [selected, setSelected]          = useState<Node | null>(null);
+  useEffect(() => {
+    onSelectedNodeChange?.(selected?.id ?? null);
+  }, [selected, onSelectedNodeChange]);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [expandFuncs, setExpandFuncs]    = useState(true);
   /**
@@ -1325,10 +1331,6 @@ function GraphInner({
   const [churnLoading, setChurnLoading]   = useState(false);
   const [churnLoaded, setChurnLoaded]     = useState(false);
   const [exporting, setExporting]        = useState(false);
-  const [promptBusy, setPromptBusy]      = useState(false);
-  const [reversePrompt, setReversePrompt] = useState<string | null>(null);
-  const [scaffoldBusy, setScaffoldBusy]  = useState(false);
-  const [scaffold, setScaffold]          = useState<Scaffold | null>(null);
   const { fitView, setCenter, setViewport, getNodes } = useReactFlow();
 
   /**
@@ -1666,56 +1668,6 @@ function GraphInner({
     }
   }, [exporting, repoTitle]);
 
-  // ── Reverse Build Prompt (GitReverse) ──────────────────────────────────────
-  const runReversePrompt = useCallback(async () => {
-    if (promptBusy) return;
-    const id = ++exportIdRef.current;
-    setPromptBusy(true);
-    try {
-      const { prompt } = await generateReversePrompt();
-      if (id !== exportIdRef.current) return;
-      setReversePrompt(prompt);
-    } catch (e: unknown) {
-      if (id !== exportIdRef.current) return;
-      const msg = e instanceof Error ? e.message : "Failed to generate build prompt";
-      toast.error(msg);
-    } finally {
-      if (id === exportIdRef.current) setPromptBusy(false);
-    }
-  }, [promptBusy]);
-
-  // ── Scaffold (CodeCrafters-style starter) ──────────────────────────────────
-  const runScaffold = useCallback(async () => {
-    if (scaffoldBusy) return;
-    const id = ++exportIdRef.current;
-    setScaffoldBusy(true);
-    try {
-      const data = await generateScaffold();
-      if (id !== exportIdRef.current) return;
-      setReversePrompt(null);      // close the prompt modal if it was open
-      setScaffold(data);
-      toast.success(`Scaffold ready — ${data.files.length} files`);
-    } catch (e: unknown) {
-      if (id !== exportIdRef.current) return;
-      const msg = e instanceof Error ? e.message : "Failed to generate scaffold";
-      toast.error(msg);
-    } finally {
-      if (id === exportIdRef.current) setScaffoldBusy(false);
-    }
-  }, [scaffoldBusy]);
-
-  // Universal event listeners for chat-triggered actions
-  useEffect(() => {
-    const onOpenScaffold = () => { void runScaffold(); };
-    const onOpenRP = () => { void runReversePrompt(); };
-    window.addEventListener("reposcope:open-scaffold", onOpenScaffold);
-    window.addEventListener("reposcope:open-reverse-prompt", onOpenRP);
-    return () => {
-      window.removeEventListener("reposcope:open-scaffold", onOpenScaffold);
-      window.removeEventListener("reposcope:open-reverse-prompt", onOpenRP);
-    };
-  }, [runScaffold, runReversePrompt]);
-
   const minimapColor = useMemo(() => {
     return (n: Node) => {
       const d = n.data as LayerNodeData;
@@ -1861,8 +1813,8 @@ function GraphInner({
         onFocus={focusNode}
         onExportPng={() => void runExport("png")}
         onExportSvg={() => void runExport("svg")}
-        onReversePrompt={() => void runReversePrompt()}
-        onScaffold={() => void runScaffold()}
+        onReversePrompt={() => onReversePrompt?.()}
+        onScaffold={() => onScaffold?.()}
         direction={invert ? "LR" : "TB"}
         grouped={expandFuncs}
         legendShown={legendShown}
@@ -1870,22 +1822,6 @@ function GraphInner({
         exporting={exporting}
         promptBusy={promptBusy}
         scaffoldBusy={scaffoldBusy}
-      />
-
-      {/* Reverse Build Prompt modal */}
-      <ReversePromptModal
-        open={reversePrompt != null}
-        prompt={reversePrompt ?? ""}
-        onClose={() => setReversePrompt(null)}
-        onScaffold={() => void runScaffold()}
-        selectedNodeId={selected?.id}
-      />
-
-      {/* Scaffold modal */}
-      <ScaffoldModal
-        open={scaffold != null}
-        scaffold={scaffold}
-        onClose={() => setScaffold(null)}
       />
 
       {/* Node drawer */}
@@ -1934,12 +1870,18 @@ interface Props {
   impactDirect?: string[];
   impactTransitive?: string[];
   tourState?: TourGraphState | null;
+  onReversePrompt?: () => void;
+  onScaffold?: () => void;
+  promptBusy?: boolean;
+  scaffoldBusy?: boolean;
+  onSelectedNodeChange?: (id: string | null) => void;
 }
 
 export default function GraphCanvas({
   rawNodes, rawEdges, onAskAbout, onAnalyzeImpact, onStartTour, repoTitle,
   onOpenInEditor, localRoot, previewName,
   highlightNode, impactTarget, impactDirect, impactTransitive, tourState,
+  onReversePrompt, onScaffold, promptBusy, scaffoldBusy, onSelectedNodeChange,
 }: Props) {
   return (
     <ReactFlowProvider>
@@ -1958,6 +1900,11 @@ export default function GraphCanvas({
         impactDirect={impactDirect}
         impactTransitive={impactTransitive}
         tourState={tourState}
+        onReversePrompt={onReversePrompt}
+        onScaffold={onScaffold}
+        promptBusy={promptBusy}
+        scaffoldBusy={scaffoldBusy}
+        onSelectedNodeChange={onSelectedNodeChange}
       />
     </ReactFlowProvider>
   );

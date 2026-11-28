@@ -19,15 +19,15 @@ graph TD
         GraphStore --> ImpactSim["Explainable 3-Hop Impact Simulator\n(Structural + Semantic + Historical)"]
     end
 
-    subgraph APIs ["FastAPI Layer (backend/main.py)"]
+    subgraph APIs ["FastAPI Layer (backend/main.py & api/routers/)"]
         APIsHealth["/api/health & /api/local/events (SSE)"]
-        APIsTours["/api/tours/tracks & /api/tours/step"]
-        APIsOnboard["/api/onboarding/topological"]
-        APIsHotspots["/api/metrics/hotspots & /api/git/churn"]
-        APIsPR["/api/pr/impact & /api/pr/comment"]
-        APIsSim["/api/impact/simulate"]
-        APIsSecurity["/api/security/audit & /api/security/sarif"]
-        APIsScaffold["/api/scaffold/execute"]
+        APIsTours["/api/tour/generate & /api/tour/export"]
+        APIsOnboard["/api/onboard & /api/onboard/curriculum"]
+        APIsHotspots["/api/metrics/hotspots & /api/metrics/compare"]
+        APIsPR["/api/impact/pr & /api/pr/report"]
+        APIsSim["/api/impact/analyze"]
+        APIsSecurity["/api/security/scan & /api/security/sarif"]
+        APIsScaffold["/api/scaffold & /api/scaffold/download-zip"]
     end
 
     subgraph Frontends ["UI & Developer Tools"]
@@ -48,7 +48,7 @@ graph TD
 ### Phase 5 & 6: MindMap V2, Tree Navigation & Reverse Prompt Compiler
 
 - **MindMap V2 Hierarchical Layout**:
-  - Implemented dynamic D3 hierarchy with collapsible tree navigation (`frontend/src/components/MindmapView.tsx`).
+  - Implemented dynamic D3 hierarchy with collapsible tree navigation (`frontend/src/components/MindMapView.tsx`).
   - Added horizontal Left-to-Right (`LR`) and vertical Top-to-Bottom (`TB`) orientations with auto-centering on active root nodes.
   - Zero-lag SVG rendering with custom directory-level clustering.
 - **Reverse Prompt Compiler (`backend/reverse_prompt_compiler.py`)**:
@@ -66,8 +66,8 @@ graph TD
 - **Capability**: Enables users and agents to scaffold clean architectural templates (Clean Architecture, Ports & Adapters, Modular Monolith, Microservice Core) based on existing repository conventions.
 - **Components**:
   - `backend/scaffolder.py`: Generates deterministic folder trees, typed boilerplate, `README.md` documentation, and build manifests.
-  - `POST /api/scaffold/execute`: Non-destructive execution endpoint creating skeleton structures safely.
-  - `frontend/src/components/ScaffolderModal.tsx`: Visual preview of target structure with syntax-highlighted sample code and CLI copy helper.
+  - `POST /api/scaffold` & `POST /api/scaffold/download-zip`: Non-destructive scaffold preview, CLI command, and safe zip archive generation.
+  - `frontend/src/components/ScaffoldModal.tsx`: Visual preview of target structure with syntax-highlighted sample code and CLI copy helper.
 
 ---
 
@@ -81,7 +81,7 @@ graph TD
     - `[Open Security Audit Dashboard]`: Switches directly to the 6-Engine Security panel.
     - `[Download SARIF Report]`: One-click OASIS SARIF 2.1.0 export.
     - `[Run Impact Simulator]`: Triggers 3-hop blast radius simulation.
-  - `frontend/src/components/TourPanel.tsx`: Interactive tour player with audio narration support (Web Speech API / ElevenLabs) and auto-zoom.
+  - `frontend/src/components/TourPanel.tsx`: Interactive tour player with audio narration support (OpenRouter TTS with browser Web Speech API fallback) and auto-zoom.
 
 ---
 
@@ -96,7 +96,7 @@ graph TD
     - **Tier 2 (Core Business Logic)**: Intermediate services consuming Tier 1 primitives.
     - **Tier 3 (Application Boundary)**: Controllers, HTTP routers, and CLI entry points.
   - Generates auto-evaluated quiz challenges and code katas per tier (`backend/onboarding.py`).
-  - `frontend/src/components/OnboardingPanel.tsx`: Gamified curriculum dashboard with progress indicators and instant challenge verification.
+  - `frontend/src/components/OnboardingPath.tsx`: Gamified curriculum dashboard with progress indicators and instant challenge verification.
 
 ---
 
@@ -113,7 +113,7 @@ graph TD
       $$\text{BusFactor}(v) = \exp\left(-\sum_{i=1}^{k} p_i \ln p_i\right)$$
       Where $p_i$ is author $i$'s commit share for file $v$.
   - **Time Machine**: Compares git revisions (`backend/git_history.py:compare_refs`) to highlight newly introduced circular dependencies or coupling spikes.
-  - `frontend/src/components/MetricsPanel.tsx`: Interactive bubble chart, churn table, and bus factor badges.
+  - `frontend/src/components/TrackingPanel.tsx`: Interactive hotspots quadrant summary, churn table, bus factor badges, and historical comparison.
 
 ---
 
@@ -126,7 +126,7 @@ graph TD
     - Removed or renamed symbols.
     - Modified docstrings and contracts.
   - `backend/pr_impact.py`: Computes symbol-level caller chains and produces automated GitHub Markdown PR comments.
-  - `frontend/src/components/PRImpactPanel.tsx`: Interactive PR review interface displaying symbol diffs, impact tiers, and one-click GitHub PR comment poster.
+  - `frontend/src/components/ImpactPanel.tsx`: Interactive PR review interface displaying symbol diffs, impact tiers, and SARIF export.
 
 ---
 
@@ -139,7 +139,7 @@ graph TD
   - **Hop 3 (System Boundary & Clients)**: External API endpoints, background workers, and event subscribers.
   - **Risk Weighting**: Combines structural reachability with git co-change frequency:
     $$\text{CoChangeWeight}(u, v) = \frac{\text{Commits}(u \cap v)}{\sqrt{\text{Commits}(u) \cdot \text{Commits}(v)}}$$
-  - `frontend/src/components/ImpactSimulatorModal.tsx`: Interactive graph slice showing 3-hop wave propagation, affected test suites, and risk breakdown.
+  - `frontend/src/components/ImpactPanel.tsx`: Interactive 3-hop wave propagation breakdown, affected test gaps, and risk scoring.
 
 ---
 
@@ -193,12 +193,13 @@ graph TD
 
 | Verification Suite | Target | Status | Metrics |
 |:---|:---|:---:|:---|
-| **Python Pytest Suite** | `backend/tests/` | **PASSED** | 591 passed, 1 skipped, 0 failures |
+| **Python Pytest Suite** | `backend/tests/` | **PASSED** | 587 passed, 1 skipped, 0 failures |
 | **Python Bytecode Compile** | `backend/`, `cli/` | **PASSED** | 0 compile errors |
 | **Pip Environment Check** | Python 3.14 env | **PASSED** | "No broken requirements found" |
-| **Frontend Production Build** | `frontend/` (Vite + TS) | **PASSED** | `tsc` clean, bundle generated in 8.96s |
-| **VS Code Extension Tests** | `extensions/vscode/` | **PASSED** | 20 of 20 unit tests passed (171ms) |
-| **Git Whitespace & Format** | `git diff --check` | **PASSED** | 0 whitespace or formatting warnings |
+| **Playwright E2E Suite** | `python scripts/qa.py` | **PASSED** | 34 passed in 2.9m (0 failures; 2x Retina & J22 48.8ms/46.6ms) |
+| **Live Chrome DevTools QA** | `http://127.0.0.1:4100` | **PASSED** | Mind Map, Harness, Security Scan, Impact, Student verified; 0 console errors |
+| **Frontend Production Build** | `frontend/` (Vite + TS) | **PASSED** | `tsc` clean, bundle generated |
+| **VS Code Extension Tests** | `extensions/vscode/` | **PASSED** | 20 of 20 unit tests passed |
 
 ---
 
@@ -207,7 +208,7 @@ graph TD
 1. **Python Package**: `reposcope` & `reposcope-ai` CLI entry points configured in `pyproject.toml` (version 2.8.0).
 2. **VS Code Extension**: `extensions/vscode/reposcope-2.8.0.vsix` (53.56 KB, 26 packaged files).
 3. **NPX MCP Launcher**: `packages/reposcope-mcp` with `bin/reposcope-mcp.js`.
-4. **Visual Gallery**: `shots_gallery.md` cataloging 32 full UI validation screenshots.
+4. **Visual Gallery**: [`docs/SHOTS_GALLERY.md`](SHOTS_GALLERY.md) cataloging 14 high-DPI component verification screenshots.
 5. **Git Branches**:
    - `experimental`: Committed (`9b8d6f4`) and pushed to GitHub.
    - `main`: Merged and pushed to `origin/main`.

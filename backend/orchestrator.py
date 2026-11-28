@@ -164,13 +164,17 @@ async def build_context(
 
     state = load_state()
 
-    # 1. Try local graph builder first (fast, no binary dependency)
+    # 1. Reuse live/cached graph when available, else build from local path
     graph: dict = {}
     local_path = state.get("local_path")
     if local_path:
         try:
-            graph = build_graph_from_repo(local_path)
-            log.info("Local graph built: %s", graph.get("summary"))
+            graph, _ = current_graph()
+            if graph.get("nodes"):
+                log.info("Using current graph: %s", graph.get("summary"))
+            else:
+                graph = build_graph_from_repo(local_path)
+                log.info("Local graph built: %s", graph.get("summary"))
         except Exception as exc:
             log.warning("Local graph builder failed: %s", exc)
 
@@ -183,7 +187,8 @@ async def build_context(
         else:
             log.warning("codebase-memory-mcp returned empty graph — proceeding without it")
 
-    _graph_cache = graph
+    _graph_cache.update(graph)
+    _graph_cache["root"] = local_path
 
     ctx: dict = {
         "graph_summary": graph.get("summary", "No graph available"),

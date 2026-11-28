@@ -1214,7 +1214,7 @@
   {
     "op": "add-textbox",
     "slide": "SLIDE_8",
-    "text": "2. Rebuild Spec & Test Suite Modes\n\u2022 Rebuild Spec Mode: Generates specifications, schemas, and API contracts.\n\u2022 Test Suite Mode: Analyzes call hierarchies to construct targeted test suites.\n\u2022 Contract Assertions: Prompts include AST assertions enforcing strict types.",
+    "text": "2. Rebuild & Full-Repo Spec Modes\n\u2022 Rebuild Mode: Generates clean-room module rebuild specs, contracts, and invariants.\n\u2022 Full-Repo Spec Mode: Compiles system architecture and API/dependency blueprints.\n\u2022 Contract Assertions: Prompts include AST signatures and blast-radius context.",
     "x": 352,
     "y": 130,
     "width": 255,
@@ -1817,7 +1817,7 @@
   {
     "op": "add-textbox",
     "slide": "SLIDE_12",
-    "text": "335+ Verified Automated Tests\n\u2022 Pytest Test Suite: 335 passing backend unit, integration, and security tests.\n\u2022 Playwright E2E Suite: End-to-end browser tests verifying graph at 2x Retina DPI.\n\u2022 Source-Available 1.0: Free to inspect, customize, and self-host for internal teams.",
+    "text": "587+ Verified Automated Tests\n\u2022 Pytest Test Suite: 587 passing backend unit, integration, and security tests (1 skipped).\n\u2022 Playwright & Extension Suites: 34 E2E browser journeys + 20 VS Code extension unit tests.\n\u2022 Source-Available 1.0: Free to inspect, customize, and self-host for internal teams.",
     "x": 645,
     "y": 130,
     "width": 255,
@@ -1916,7 +1916,7 @@
   {
     "op": "add-textbox",
     "slide": "SLIDE_13",
-    "text": "1. Quickstart Install\n\u2022 pip install reposcope\n\u2022 reposcope run .\n\u2022 Or via npm / npx:\n  npx @reposcope/cli run .\n\u2022 Serves on 127.0.0.1:4100 with zero configuration.",
+    "text": "1. Quickstart Install\n\u2022 pip install -e .\n\u2022 reposcope run .\n\u2022 Or via npm / npx (requires Python):\n  npx reposcope-mcp serve .\n\u2022 Serves on 127.0.0.1:4100 with zero configuration.",
     "x": 60,
     "y": 130,
     "width": 255,
@@ -1939,7 +1939,7 @@
   {
     "op": "add-textbox",
     "slide": "SLIDE_13",
-    "text": "2. Connect Your Agents\n\u2022 reposcope mcp . --apply-all\n\u2022 Writes verified MCP configs for Claude Code, Cursor, OpenCode, Codex, Windsurf.\n\u2022 Agents start using 8 graph tools immediately.",
+    "text": "2. Connect Your Agents\n\u2022 reposcope harness . --all --apply\n\u2022 Writes verified MCP configs across 9 agent targets (Claude Code, Cursor, Codex, OpenCode, etc.).\n\u2022 Agents start using 13 graph tools & 8 resources.",
     "x": 352,
     "y": 130,
     "width": 255,

@@ -1,16 +1,16 @@
-# RepoScope — three-minute demo
+# RepoScope v2.8.0 — three-minute demo
 
-A current walkthrough. The graph, local mode, and MCP work without an LLM key;
-the chat/impact beats need one.
+A current walkthrough for the v2.8.0 release. The graph, Mind Map V2, local mode,
+6-engine security audit, reverse-prompt compiler, scaffolder, and MCP server
+work without an LLM key; chat citations and LLM narratives use `.env` or BYOK.
 
 ## Before recording
 
 - Local server: `python -m cli.main run . --port 4100 --no-open`
 - Browser: Chrome or Edge at <http://127.0.0.1:4100>, **1600x900**, 100% zoom
-- A second terminal for the MCP command
-- A second window with the extension installed, or a recorded extension clip
-- Close extra tabs and panels; clear the chat
-- Confirm `http://127.0.0.1:4100/api/health` is 200
+- A second terminal for `reposcope-mcp` / `reposcope security .`
+- A second window with VS Code (`reposcope-2.8.0.vsix`) open on the same repo
+- Close extra tabs and panels; clear chat; confirm `http://127.0.0.1:4100/api/health` is 200
 
 If the graph is still indexing, wait for the file/node counts to settle before
 recording. Do not record a spinner.
@@ -19,113 +19,87 @@ recording. Do not record a spinner.
 
 ## 0:00–0:15 — Hook
 
-**On screen:** the loaded canvas.
+**On screen:** the loaded architecture canvas.
 
-**Say:** “Every developer inherits a codebase and spends the first week
-learning its shape. Agents have the same problem, except they pay for the
-whole repository every time they ask. RepoScope builds one graph and gives it
-to both.”
-
----
-
-## 0:15–0:40 — Local mode
-
-**Action:** show the terminal banner, then the LOCAL MODE badge and the graph.
-
-**Say:** “This is the RepoScope repository itself. No GitHub account, no token,
-no upload. It parsed the repository into the node and edge counts shown in the
-banner, and it is watching the folder. If I edit a file, the graph updates
-without a reload.”
-
-**On screen:** the file tree, the local mode badge, the counts.
+**Say:** “Every developer inherits a codebase and spends days learning its shape.
+AI agents have the same problem, except they burn millions of tokens re-reading
+flat files every time they ask. RepoScope builds one Tree-sitter code graph and
+gives it to both humans and agents.”
 
 ---
 
-## 0:40–1:10 — The grouped graph
+## 0:15–0:45 — Local mode, Graph & MindMap V2
 
-**Action:** show the module cards. Click **backend**; the module drawer
-opens. Close it. Click a file node.
+**Action:** show the terminal banner, then the **Local mode** badge and grouped
+module cards. Click **backend** to open the module drawer, close it, then
+switch TopBar to **Mind Map** (`TB` → `LR`, expand a pillar → folder → file → symbol).
 
-**Say:** “A graph this size is not readable as a hairball, so the canvas groups
-the top-level modules into cards. The backend is the largest module; the card
-keeps the map readable and the drawer keeps every file reachable. This is the
-same PageRank-ranked graph the rest of the product reads.”
-
-**On screen:** module cards, rank labels, drawer with the file list.
-
----
-
-## 1:10–1:40 — Ask the graph
-
-**Action:** open chat and ask a repository-specific question. Use a question
-whose answer is in the graph, for example: “What depends on `graph_store.py`,
-and what breaks if I change it?”
-
-**Say:** “The answer is cited. The model is not reading the whole repository;
-it is reading the graph and the files the graph says matter. That is the
-difference between a summary and an answer you can check.”
-
-**Fallback if no LLM key:** use the impact panel on `graph_store.py` and show
-the direct/transitive dependents and risk score.
+**Say:** “This is RepoScope inspecting itself locally—zero uploads, no tokens,
+watching the folder live across Python, TypeScript, JS, Go, and Rust. In the
+Graph view, modules group into PageRank-ranked cards. Switch to Mind Map V2
+for a deterministic six-pillar tree you can explore down to individual symbols.”
 
 ---
 
-## 1:40–2:10 — The same index over MCP
+## 0:45–1:15 — Verified Chat Citations & Action Cards
 
-**Action:** switch to the terminal.
+**Action:** ask a repository question in chat (e.g., “How does `graph_store.py`
+work, and what breaks if I change it?”). Hover a green verified citation pill
+(`backend/main.py:...`) to show the AST preview, then click an emitted Action Card.
 
-```bash
-cd backend
-python -m mcp_server.server --root ..
-```
-
-List the tools and call `get_architecture_overview`.
-
-**Say:** “This is the same graph, not a second index. Eight tools and five
-resources. An agent can ask for a blast radius, a dependency lineage, the
-cycles, the hotspots, or a repo map that fits a token budget. The numbers match
-the canvas because they come from the same store.”
-
-**On screen:** the MCP server output/tool result.
+**Say:** “Every code citation in chat is verified against the AST index—green
+badges show exact line previews and jump straight to your editor. Context-aware
+Action Cards launch tours, impact simulations, or security audits in one click.”
 
 ---
 
-## 2:10–2:40 — The editor
+## 1:15–1:45 — 3-Hop Blast Radius, Hotspots & PR Impact
 
-**Action:** switch to VS Code / Cursor. Show the RepoScope Activity Bar view
-on an open file, the status-bar blast radius, and the **View Callers** CodeLens.
+**Action:** run **What-If Impact** on `graph_store.py` (showing Hop 1/2/3 & test
+gaps), and briefly flip **Track** (`Hotspots` / `Time Machine`).
 
-**Say:** “The editor is another client of the same index. The status bar shows
-the cost of changing this file before I change it. The CodeLens jumps to the
-callers. The miniature graph centres on the file I am in.”
+**Say:** “Before editing a shared module, the 3-hop simulator shows direct
+callers, transitive consumers, API boundaries, and missing test coverage—while
+Hotspots and Time Machine surface git churn and bus-factor risks.”
+
+---
+
+## 1:45–2:10 — 6-Engine Security Suite & Reverse-Prompt / Scaffold
+
+**Action:** open **Security Suite**, click **Run 6-Engine Audit** (show taint
+trace + AST-verified diff patch + **SARIF** button), and flash **Build Prompt**
+(`Feature Slice`) / **Scaffold**.
+
+**Say:** “The offline 6-engine security suite traces cross-file taint flows,
+flags secrets, CVEs, injections, config drift, and auth gaps, drafts verified
+unified diffs, and exports OASIS SARIF 2.1.0.”
+
+---
+
+## 2:10–2:40 — 9-Agent MCP Harness & VS Code Extension
+
+**Action:** open **Connect AI agent** (show 9 agents & 5 skills), switch to
+terminal (`python -m mcp_server.server --root .`), then switch to VS Code
+showing **Activity Bar mini-map**, **status-bar risk**, and **View Callers** CodeLens.
+
+**Say:** “This is the exact same index over MCP—13 tools and 8 resources—cutting
+repo context by up to 99.8% across 9 coding agents, while the VS Code extension
+puts live caller counts and blast-radius risk right inside your editor.”
 
 ---
 
 ## 2:40–3:00 — Close
 
-**Say:** “One index, four surfaces: the canvas, the CLI, MCP, and the editor.
-Local mode is private, the graph is deterministic, and the agent gets the map
-instead of the repository. That is RepoScope.”
+**Say:** “One index, four surfaces: Canvas, CLI, MCP, and Editor. Local-first,
+deterministic, and ready in one command. That is RepoScope.”
 
-**On screen:** the canvas with the hero screenshot framing.
+**On screen:** full-canvas pull-back with quickstart commands.
 
 ---
-
-## Optional beats
-
-- **PR Bot:** show a generated comment on a real PR. Do not post to a
-  third-party repository.
-- **Code tour:** play a short tour; the canvas pans to each stop.
-- **Browser preview:** click **Open a local folder**, select a small folder,
-  and point out the “browser preview” label. This is the only beat that needs
-  a human in an OS dialog.
-- **Student Mode:** show the three-level path and one quiz.
 
 ## What not to claim
 
 - Do not say the browser preview has full cross-file resolution.
-- Do not say the extension is in the VS Code Marketplace; it is on Open VSX.
-- Do not claim the Open VSX namespace is verified. The 2.0.1 listing is
-  searchable, but the namespace is still `verified:false`.
-- Do not say every language is parsed; the supported set is Python,
-  TypeScript/TSX, JavaScript, Go, and Rust.
+- Do not say the extension is in the VS Code Marketplace; it is on Open VSX (`2.0.1` live; `2.8.0` `.vsix` local).
+- Do not claim the Open VSX namespace is verified (`verified:false`).
+- Do not say every language is parsed; the supported set is Python, TypeScript/TSX, JavaScript, Go, and Rust.

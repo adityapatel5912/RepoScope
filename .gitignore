@@ -67,3 +67,6 @@ htmlcov/
 qa-report/
 frontend/test-results/
 frontend/playwright-report/
+
+# Python editable install metadata
+*.egg-info/

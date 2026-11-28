@@ -1,7 +1,7 @@
 # RepoScope documentation
 
 This is the index for the **current** RepoScope documentation. It separates
-docs that describe the shipped v2.0 product from reference material and from
+docs that describe the shipped **v2.8.0** product from reference material and from
 historical build artifacts.
 
 ## Start here
@@ -9,7 +9,7 @@ historical build artifacts.
 | Document | What it covers |
 |---|---|
 | [README](../README.md) | Product overview, quick start, screenshots, verification status |
-| [v2.0 pitch deck](../RepoScope_v2_Pitch_Deck.pdf) | 14-slide product story; [editable PPTX](../RepoScope_v2_Pitch_Deck.pptx) |
+| [v2.8 pitch deck](../RepoScope_v2.8_Pitch_Deck.pdf) | 14-slide product story; [editable PPTX](../RepoScope_v2.8_Pitch_Deck.pptx) |
 | [Architecture](ARCHITECTURE.md) | Modules, data flow, API surface, graph layout, MCP transports |
 | [API](API.md) | Graph schema v2, health payload, and the frozen `GET /api/mindmap` contract |
 | [Features](FEATURES.md) | Every shipped feature, how to use it, and its limits |

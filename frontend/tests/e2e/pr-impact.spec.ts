@@ -6,7 +6,7 @@
  */
 
 import { expect, test } from "@playwright/test";
-import { assertNoErrors, attachErrorCollector } from "./helpers";
+import { assertNoErrors, attachErrorCollector, captureJourney } from "./helpers";
 
 test.describe("Phase 11 — Symbol-Level PR Impact", () => {
   test("PR01 — renders symbol contract breaks, consumers, test gaps, and SARIF export", async ({
@@ -123,10 +123,7 @@ test.describe("Phase 11 — Symbol-Level PR Impact", () => {
     await expect(sarifBtn).toBeVisible();
 
     // Capture visual verification screenshot
-    await page.screenshot({
-      path: "C:/Users/Admin/.gemini/antigravity/brain/a8e957cc-cfc4-4969-9c83-938efc95b952/pr_impact_symbols_panel.png",
-      fullPage: false,
-    });
+    await captureJourney(page, "pr-impact", "pr_impact_symbols_panel");
 
     assertNoErrors(errorCollector);
   });

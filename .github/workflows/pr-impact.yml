@@ -96,7 +96,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          jq -r '.sarif // empty' impact-response.json > results.sarif
+          jq -r '(.sarif_doc // .sarif) | if type == "object" then . else empty end' impact-response.json > results.sarif
           if [ ! -s results.sarif ]; then
             echo "::warning::RepoScope returned no SARIF payload — skipping the upload"
             exit 0

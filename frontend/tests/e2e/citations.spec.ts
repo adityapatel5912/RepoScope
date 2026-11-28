@@ -16,11 +16,27 @@ import {
   attachErrorCollector,
 } from "./helpers";
 
+const BACKEND_URL =
+  process.env.REPOSCOPE_QA_BACKEND_URL ?? "http://127.0.0.1:8010";
+
+async function loadFixture(name = "multilang"): Promise<void> {
+  const response = await fetch(
+    `${BACKEND_URL}/api/qa/load-fixture?name=${encodeURIComponent(name)}`,
+    { method: "POST" },
+  );
+  if (!response.ok) {
+    throw new Error(
+      `Failed to load fixture '${name}': HTTP ${response.status} ${await response.text()}`,
+    );
+  }
+}
+
 test.describe("Phase 5 — Verified Chat Citations", () => {
   test("renders verified and unverified citations with hover preview and mind map focus", async ({
     page,
   }) => {
     const errorCollector = attachErrorCollector(page);
+    await loadFixture("multilang");
 
     // Mock SSE chat stream with verified and unverified citations
     await page.route("**/api/chat/stream", async (route) => {
@@ -53,17 +69,12 @@ test.describe("Phase 5 — Verified Chat Citations", () => {
     await page.goto("/");
     await page.waitForLoadState("domcontentloaded");
 
-    // Send a message in the chat panel
-    const chatInput = page.locator("textarea[placeholder*='Ask anything']");
-    if (await chatInput.isVisible()) {
-      await chatInput.fill("Tell me about citations");
-      await page.keyboard.press("Enter");
-    } else {
-      // If placeholder differs or mode switch needed, find any textarea in chat
-      const anyInput = page.locator("textarea").first();
-      await anyInput.fill("Tell me about citations");
-      await page.keyboard.press("Enter");
-    }
+    // Wait for repo fixture hydration and send a message in the chat panel
+    const chatInput = page.locator("textarea[aria-label='Chat input']");
+    await expect(chatInput).toBeVisible({ timeout: 10000 });
+    await expect(chatInput).toBeEnabled({ timeout: 10000 });
+    await chatInput.fill("Tell me about citations");
+    await page.keyboard.press("Enter");
 
     // Wait for the citation pills to render
     const pills = page.locator('[data-testid="citation-pill"]');

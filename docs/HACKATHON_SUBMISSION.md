@@ -75,7 +75,7 @@ We engineered RepoScope with a strict, local-first, low-latency architecture:
 * **99.8% Measured Token Reduction**: Benchmarking over 14 production repositories proved that RepoScope's PageRank-pruned repo map slashes agent context token consumption by 98.5% to 99.8% while eliminating hallucinated dependencies.
 * **The "One Index" Guarantee**: A single shared knowledge store (`.reposcope/`) powers four distinct developer experiences simultaneously—the canvas, the terminal CLI, the MCP server, and the editor extension.
 * **Zero-Upload Local Privacy**: Complete code graph generation, 6-engine security scans, and blast radius simulations run 100% locally on the developer's machine with zero telemetry or cloud dependencies.
-* **Rigorous Test Suite**: Over **590 automated pytest unit tests**, 20 VS Code extension tests, and a complete Playwright browser E2E test battery running in CI with 100% green passing status.
+* **Rigorous Test Suite**: **587 automated pytest unit tests** (1 skipped), **20 VS Code extension unit tests**, and **34 Playwright browser E2E journeys** plus live Chrome DevTools verification.
 
 ## What we learned
 

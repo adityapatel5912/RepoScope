@@ -113,8 +113,7 @@ Contextual action buttons embedded directly into the conversational assistant st
 
 ## 12. Executable Clean Architecture Scaffolder
 
-Starter kit generator producing production-ready repository scaffolding matching the inspected codebase's architecture. Displays an interactive file tree, syntax-highlighted entry points, token estimates, and the 
-px reposcope-mcp scaffold CLI command.
+Starter kit generator producing production-ready repository scaffolding matching the inspected codebase's architecture. Displays an interactive file tree, syntax-highlighted entry points, token estimates, and the `npx reposcope-mcp scaffold` CLI command.
 
 ![Scaffold Modal Code Preview](screenshots/v2/gallery/scaffold_modal_code.png)
 

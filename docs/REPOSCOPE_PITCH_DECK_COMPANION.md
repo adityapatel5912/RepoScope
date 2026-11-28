@@ -20,9 +20,9 @@ This architectural disconnect imposes three severe penalties:
 
 **RepoScope** solves this fundamental problem by computing an in-place, typed AST code graph (`.reposcope/graph.json`) on localhost with **100% zero-upload privacy**, serving four synchronized ingress surfaces:
 - **Interactive React Flow & D3 MindMap Web Canvas** (`127.0.0.1:4100`)
-- **Headless Terminal CLI** (`reposcope index`, `run`, `mcp`, `security`, `blast`)
+- **Headless Terminal CLI** (`reposcope index`, `run`, `mcp`, `security`, `scaffold`, `version`)
 - **Native VS Code / Cursor IDE Extension** with real-time status bar risk and CodeLens caller inspection
-- **Universal 9-Agent MCP Harness** standardizing 8 graph intelligence tools across Claude Code, Cursor, Codex, OpenCode, Gemini CLI, Windsurf, Roo Code, Copilot CLI, and Cline.
+- **Universal 9-Agent MCP Harness** exposing 13 graph intelligence tools and 8 resources across Claude Code, Cursor, VS Code / Copilot, Codex CLI, Kiro, Antigravity, Windsurf / Devin, Cline / Roo, and OpenCode.
 
 ---
 
@@ -74,11 +74,11 @@ This architectural disconnect imposes three severe penalties:
 - **Header**: 04 • AI AGENT ORCHESTRATION
 - **Title**: The Same Graph, Available to 9 Major Coding Agent Ecosystems.
 - **Supported Agents & Tools**:
-  - **Ecosystems**: Claude Code, Cursor, Codex, OpenCode, Gemini CLI, Windsurf, Roo Code, GitHub Copilot CLI, Cline.
-  - **8 High-Performance MCP Tools**: `get_architecture_overview`, `calculate_blast_radius`, `get_dependency_lineage`, `explain_architectural_rule`, `get_repo_map`, `find_dependency_cycles`, `get_hotspots`, `find_unreachable_symbols`.
-  - **Dual Transport Protocols**: Local stdio pipe or persistent Streamable HTTP endpoint (`http://127.0.0.1:8000/mcp`) eliminating SSE dropouts.
-  - **One-Click Configurator Modal**: Preview, copy, or write agent configuration files with zero manual syntax errors.
-- **Speaker Notes**: Coding agents should not have to reinvent repository parsing. RepoScope exposes 8 standardized MCP tools that any coding agent can query in sub-seconds. Whether your team uses Claude Code, Cursor, Windsurf, or OpenCode, RepoScope provides a unified agent harness that works out of the box.
+  - **Ecosystems**: Claude Code, Cursor, VS Code / Copilot, Codex CLI, Kiro, Antigravity, Windsurf / Devin, Cline / Roo, OpenCode.
+  - **13 MCP Tools & 8 Resources**: Core graph tools (`get_architecture_overview`, `calculate_blast_radius`, `get_dependency_lineage`, `explain_architectural_rule`, `get_repo_map`, `find_dependency_cycles`, `get_hotspots`, `find_unreachable_symbols`) plus Phase 4 tools (`get_mindmap_hierarchy`, `get_ast_skeleton`, `get_context_pack`, `diff_interface_contracts`, `get_ranked_reading_path`).
+  - **Dual Transport Protocols**: Local stdio pipe or persistent Streamable HTTP endpoint (`http://127.0.0.1:8765/mcp`) eliminating SSE dropouts.
+  - **One-Click Configurator Modal**: Preview, copy, or write agent configuration files with unified diffs and zero manual syntax errors.
+- **Speaker Notes**: Coding agents should not have to reinvent repository parsing. RepoScope exposes 13 standardized MCP tools and 8 resources that any coding agent can query in sub-seconds. Whether your team uses Claude Code, Cursor, Windsurf, or OpenCode, RepoScope provides a unified agent harness that works out of the box.
 
 ---
 
@@ -127,11 +127,11 @@ This architectural disconnect imposes three severe penalties:
 - **Header**: 08 • PROMPT ENGINEERING
 - **Title**: Compile Real Repository Architecture into Structured LLM Prompts.
 - **The 4 Compiler Modes**:
-  1. **Context Mode**: Whole-repository executive prompt pack synthesizing architecture, conventions, and module relationships.
-  2. **Feature Slice Mode**: Extracts a target feature plus its exact 2-hop interface closure—slashing token consumption by 85–92%.
-  3. **Rebuild Spec Mode**: Generates exhaustive engineering specifications, database schemas, and API contracts to re-implement or clone a module.
-  4. **Test Suite Mode**: Analyzes call hierarchies to construct targeted unit and integration test suites covering critical paths and mock boundaries.
-- **Speaker Notes**: When developers interact with LLMs, dumping entire code files wastes money and leads to hallucinated answers. RepoScope's Reverse-Prompt Compiler compiles the live code graph into compact, token-optimized context blueprints. Feature Slice mode extracts only the target symbol and its 2-hop callers, saving 92% of context tokens.
+  1. **Context Pack (`context`)**: Token-budgeted skeleton context pack matching the context compressor.
+  2. **Feature Slice (`feature`)**: Extracts a target feature plus its exact 2-hop interface closure and contract edges.
+  3. **Rebuild Blueprint (`rebuild`)**: Generates topological build order (Tarjan SCC), API routes, data models, env keys, and verification steps.
+  4. **Spec Bundle (`spec`)**: Generates multi-file engineering specs (`CLAUDE.md`, `AGENTS.md`, `llms.txt`, and `.kiro/specs/*`).
+- **Speaker Notes**: When developers interact with LLMs, dumping entire code files wastes money and leads to hallucinated answers. RepoScope's Reverse-Prompt Compiler compiles the live code graph into compact, deterministic context blueprints across four modes: Context Pack, Feature Slice, Rebuild Blueprint, and Spec Bundle.
 
 ---
 
@@ -141,7 +141,7 @@ This architectural disconnect imposes three severe penalties:
 - **Capabilities**:
   - **AST-Verified Citations**: Every code reference quoted by the assistant is cross-referenced with `.reposcope/graph.json`. Verified references render with a glowing green badge; hovering shows exact line coordinates, and clicking snaps the canvas/IDE to the symbol.
   - **Universal Action Cards**: Interactive UI cards in the chat stream allowing one-click execution of `[Launch Architecture Tour]`, `[Run Security Audit]`, and `[Simulate Blast Radius]`.
-  - **BYOK Multi-Model Support**: Connect Google Gemini (2.5/3.8), Anthropic Claude, OpenAI GPT-4o, or air-gapped local Ollama / LM Studio instances.
+  - **BYOK Multi-Model Support**: Connect Groq, NVIDIA NIM, OpenAI, Anthropic, OpenRouter, or any Custom OpenAI-compatible endpoint (such as local Ollama / LM Studio).
 - **Speaker Notes**: RepoScope includes an integrated universal assistant with an AST citation engine. If the model mentions a function or file, RepoScope verifies that symbol against the code graph. Citations render as glowing green pills that snap the editor to the exact line, giving developers 100% confidence in the answer.
 
 ---
@@ -170,13 +170,13 @@ This architectural disconnect imposes three severe penalties:
 
 ### Slide 13: Proof & Validation — Measured Evidence & Benchmarks
 - **Header**: 12 • PROOF & VALIDATION
-- **Title**: Empirical Evidence: 92% Token Reduction and 4.3× Faster Tasks.
+- **Title**: Empirical Evidence: Up to 99.8% Context Token Reduction & Full Automated Verification.
 - **Verified Benchmark Results**:
-  - **92% Token Reduction**: Feature Slice reverse prompts shrink typical agent context payloads from 45,000 tokens down to 3,600 tokens, saving $1,400+ monthly across active teams.
-  - **4.3× Faster Task Completion**: Coding agents resolve multi-file bugs in 12.8s compared to 54.2s for linear search agents, with 100% PR breaking contract detection.
-  - **335+ Automated Tests Passing**: Full backend pytest suite, Playwright 2x Retina E2E suite, and VS Code extension verification tests passing cleanly.
+  - **98.5%–99.8% Repo-Map Token Reduction**: Measured across 5 open-source repositories (`psf/black`: 2,006,931 → 7,926 tokens; `Textualize/rich`: 2,971,154 → 7,920; `psf/requests`: 2,632,160 → 3,989; `pallets/click`: 537,806 → 7,840; `encode/httpx`: 348,904 → 5,192).
+  - **39.1% Median TOON Compression**: Measured across 5 repositories over compact JSON with 100% roundtrip fidelity (`docs/TOON_BENCHMARK.md`).
+  - **586+ Automated Backend Tests & Playwright E2E**: Full Python pytest suite, Playwright Chromium E2E suite, and 20 VS Code extension tests passing cleanly.
   - **Source-Available License 1.0**: Free for individual developers, internal engineering teams, and academic research.
-- **Speaker Notes**: We didn't just build features; we rigorously measured them. In empirical benchmark runs, RepoScope reduces AI coding agent token consumption by 92% and accelerates multi-file bug fixes by 4.3x. All 335+ backend and Playwright E2E tests are passing in CI.
+- **Speaker Notes**: We didn't just build features; we rigorously measured them. Across real production repositories, RepoScope's graph-ranked repo map reduces context payloads by 98.5% to 99.8%, while optional TOON serialization achieves a median 39.1% compression over compact JSON. Over 586 backend unit tests, 20 extension tests, and the Playwright browser suite verify the system end-to-end.
 
 ---
 
@@ -186,14 +186,16 @@ This architectural disconnect imposes three severe penalties:
 - **Getting Started Steps**:
   1. **Quickstart Install**:
      ```bash
-     pip install reposcope
+     pip install -e .
      reposcope run .
-     # Or via npx:
-     npx @reposcope/cli run .
+     # Or inspect & audit locally:
+     reposcope security .
      ```
   2. **Connect AI Agents**:
      ```bash
-     reposcope mcp . --apply-all
+     reposcope mcp .
+     # Or via npx:
+     npx reposcope-mcp --root .
      ```
   3. **Join the Ecosystem**:
      - GitHub: [https://github.com/adityapatel5912/RepoScope](https://github.com/adityapatel5912/RepoScope)
@@ -206,10 +208,8 @@ This architectural disconnect imposes three severe penalties:
 
 File Name | Purpose | Location
 --- | --- | ---
-`RepoScope_v2.8_Pitch_Deck.pptx` | 14-slide master PowerPoint pitch deck with high-res logo and zero placeholder images | `D:\Aditya\Hackathon Projects\RepoScope\`
-`RepoScope_v2.8_Pitch_Deck.pdf` | Ultra-crisp PDF export generated via native Microsoft PowerPoint engine | `D:\Aditya\Hackathon Projects\RepoScope\`
-`RepoScope_v2_Pitch_Deck.pptx` | Companion deck synchronized with v2.8 content | `D:\Aditya\Hackathon Projects\RepoScope\`
-`RepoScope_v2_Pitch_Deck.pdf` | Companion PDF synchronized with v2.8 content | `D:\Aditya\Hackathon Projects\RepoScope\`
-`docs/gslides_batch.json` | 193-operation Google Slides batch file for `gslides mutate batch` | `D:\Aditya\Hackathon Projects\RepoScope\docs\`
-`docs/REPOSCOPE_PITCH_DECK_COMPANION.md` | Full narrative script & markdown companion for `gdocs mutate import-md` | `D:\Aditya\Hackathon Projects\RepoScope\docs\`
-`screenshots/` | Complete folder containing all 101 project visual assets & 14 Retina gallery screenshots | `D:\Aditya\Hackathon Projects\RepoScope\screenshots\`
+`RepoScope_v2.8_Pitch_Deck.pptx` | 14-slide master PowerPoint pitch deck with high-res logo and zero placeholder images | `RepoScope_v2.8_Pitch_Deck.pptx`
+`RepoScope_v2.8_Pitch_Deck.pdf` | PDF export of the v2.8 pitch deck | `RepoScope_v2.8_Pitch_Deck.pdf`
+`docs/gslides_batch.json` | Google Slides batch file for `gslides mutate batch` | `docs/gslides_batch.json`
+`docs/REPOSCOPE_PITCH_DECK_COMPANION.md` | Full narrative script & markdown companion | `docs/REPOSCOPE_PITCH_DECK_COMPANION.md`
+`docs/screenshots/v2/gallery/` | High-DPI 2x Retina gallery screenshots | `docs/screenshots/v2/gallery/`

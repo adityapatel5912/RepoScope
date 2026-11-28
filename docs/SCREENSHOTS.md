@@ -1,6 +1,6 @@
 # Screenshots
 
-This is the index for the current v2.0 screenshots and the older feature
+This is the index for the v2.0 UI screenshots, the v2.8 component gallery ([`SHOTS_GALLERY.md`](SHOTS_GALLERY.md)), and the older feature
 gallery. The app screenshots are captured at **1600×900** from the local-mode
 build; the two OpenCode client captures keep their native panel size. The
 sidebar and status bar show the live counts at capture time, so images from

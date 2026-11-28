@@ -8,17 +8,18 @@ import * as fs from "fs";
 import { fileURLToPath } from "url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const GALLERY_DIR = path.resolve(HERE, "../../../docs/screenshots/v2/gallery");
-const BRAIN_DIR = "C:/Users/Admin/.gemini/antigravity/brain/a8e957cc-cfc4-4969-9c83-938efc95b952";
+const GALLERY_DIR = path.resolve(HERE, "../../docs/screenshots/v2/gallery");
+const EXTRA_DIR = process.env.REPOSCOPE_GALLERY_EXTRA_DIR || "";
 
 async function saveShot(locator: any, filename: string) {
   fs.mkdirSync(GALLERY_DIR, { recursive: true });
-  fs.mkdirSync(BRAIN_DIR, { recursive: true });
   const repoPath = path.join(GALLERY_DIR, filename);
-  const brainPath = path.join(BRAIN_DIR, filename);
 
   await locator.screenshot({ path: repoPath });
-  fs.copyFileSync(repoPath, brainPath);
+  if (EXTRA_DIR) {
+    fs.mkdirSync(EXTRA_DIR, { recursive: true });
+    fs.copyFileSync(repoPath, path.join(EXTRA_DIR, filename));
+  }
   console.log(`[Captured] ${filename} -> ${repoPath}`);
 }
 
@@ -350,10 +351,13 @@ test.describe("RepoScope High-DPI Gallery Capture", () => {
     await page.waitForTimeout(1500);
 
     await page.screenshot({ path: path.join(GALLERY_DIR, "student_mode_active.png") });
-    fs.copyFileSync(
-      path.join(GALLERY_DIR, "student_mode_active.png"),
-      path.join(BRAIN_DIR, "student_mode_active.png")
-    );
+    if (EXTRA_DIR) {
+      fs.mkdirSync(EXTRA_DIR, { recursive: true });
+      fs.copyFileSync(
+        path.join(GALLERY_DIR, "student_mode_active.png"),
+        path.join(EXTRA_DIR, "student_mode_active.png")
+      );
+    }
     console.log("[Captured] student_mode_active.png");
   });
 

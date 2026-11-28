@@ -39,7 +39,7 @@ Set these environment variables in the Render dashboard (they are marked
 
 Do **not** commit a `.env` file or a key. The health check must return 200 at
 `https://<render-host>/api/health`, and the response must report version
-**2.0.0**, before the frontend is pointed at it.
+**2.8.0**, before the frontend is pointed at it.
 
 > Render currently still runs an older build that reports `1.0.0`. The fixed
 > code is local; redeploy only with explicit approval.
@@ -119,7 +119,7 @@ release and the tracked `reposcope-2.0.1.vsix` predate the license change and
 remain under MIT. Do not republish 2.0.1 as source-available.
 
 To publish a new build under the current license, bump `version` in
-`package.json` first. The commands below use **2.0.2** as the example:
+`package.json` if needed (local package is **2.8.0** -> `reposcope-2.8.0.vsix`):
 
 ```bash
 cd extensions/vscode
@@ -128,7 +128,7 @@ npm run compile
 npx @vscode/vsce package --no-dependencies
 
 export OVSX_TOKEN=...        # PowerShell: $env:OVSX_TOKEN = "..."
-npx ovsx publish reposcope-2.0.2.vsix -p "$OVSX_TOKEN"
+npx ovsx publish reposcope-2.8.0.vsix -p "$OVSX_TOKEN"
 ```
 
 The token lives in the gitignored `.env`; never commit it. Do not paste it into

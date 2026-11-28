@@ -10,12 +10,15 @@ import Toasts, { toast } from "./components/Toasts";
 import ShortcutsModal from "./components/ShortcutsModal";
 import EditorSettings from "./components/EditorSettings";
 import HarnessModal from "./components/HarnessModal";
+import ReversePromptModal from "./components/ReversePromptModal";
+import ScaffoldModal from "./components/ScaffoldModal";
 import { useKeyboard } from "./hooks/useKeyboard";
 import { useRepoLoader } from "./hooks/useRepoLoader";
 import type { TourGraphState } from "./components/GraphView";
 import { FolderTree, MessageSquare, ChevronDown } from "lucide-react";
 import { getGraph, getStatus } from "./api/client";
 import type { ContextPayload } from "./api/client";
+import { generateReversePrompt, generateScaffold, type Scaffold } from "./api/features";
 import { streamLocalEvents } from "./api/local";
 import { openInEditor } from "./utils/openInEditor";
 import { loadIdePrefs, type IdePrefs } from "./utils/ideLinks";
@@ -133,6 +136,13 @@ export default function App() {
   const [idePrefs, setIdePrefs] = useState<IdePrefs>(() => loadIdePrefs());
   /** Nine-agent harness configurator modal (Phase 3). */
   const [showHarnessModal, setShowHarnessModal] = useState(false);
+  /** Lifted Reverse-Prompt & Scaffold modal states (available from both Graph & Mind Map). */
+  const [promptBusy, setPromptBusy] = useState(false);
+  const [reversePrompt, setReversePrompt] = useState<string | null>(null);
+  const [scaffoldBusy, setScaffoldBusy] = useState(false);
+  const [scaffold, setScaffold] = useState<Scaffold | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const modalReqIdRef = useRef(0);
 
   // Tour + impact graph highlighting
   const [highlightNode, setHighlightNode]       = useState<string | null>(null);
@@ -364,26 +374,87 @@ export default function App() {
     }
   }, [handleOpenInEditor]);
 
+  const runReversePrompt = useCallback(async (nodeId?: string | null) => {
+    if (promptBusy) return;
+    const id = ++modalReqIdRef.current;
+    setPromptBusy(true);
+    try {
+      const { prompt } = await generateReversePrompt(
+        nodeId ? { target_node_id: nodeId } : undefined,
+      );
+      if (id !== modalReqIdRef.current) return;
+      setReversePrompt(prompt);
+    } catch (e: unknown) {
+      if (id !== modalReqIdRef.current) return;
+      const msg = e instanceof Error ? e.message : "Failed to generate build prompt";
+      toast.error(msg);
+    } finally {
+      if (id === modalReqIdRef.current) setPromptBusy(false);
+    }
+  }, [promptBusy]);
+
+  const runScaffold = useCallback(async () => {
+    if (scaffoldBusy) return;
+    const id = ++modalReqIdRef.current;
+    setScaffoldBusy(true);
+    try {
+      const data = await generateScaffold();
+      if (id !== modalReqIdRef.current) return;
+      setReversePrompt(null);
+      setScaffold(data);
+      toast.success(`Scaffold ready — ${data.files.length} files`);
+    } catch (e: unknown) {
+      if (id !== modalReqIdRef.current) return;
+      const msg = e instanceof Error ? e.message : "Failed to generate scaffold";
+      toast.error(msg);
+    } finally {
+      if (id === modalReqIdRef.current) setScaffoldBusy(false);
+    }
+  }, [scaffoldBusy]);
+
+  useEffect(() => {
+    const onOpenScaffold = () => { void runScaffold(); };
+    const onOpenRP = () => { void runReversePrompt(selectedNodeId); };
+    window.addEventListener("reposcope:open-scaffold", onOpenScaffold);
+    window.addEventListener("reposcope:open-reverse-prompt", onOpenRP);
+    return () => {
+      window.removeEventListener("reposcope:open-scaffold", onOpenScaffold);
+      window.removeEventListener("reposcope:open-reverse-prompt", onOpenRP);
+    };
+  }, [runScaffold, runReversePrompt, selectedNodeId]);
+
   const handleChatAction = useCallback((act: ChatAction) => {
     if (act.kind === "tour") {
+      setSidebarCollapsed(false);
+      persistLayout({ sidebarCollapsed: false });
       setTourRequest({ topic: act.track ?? "request_lifecycle", ts: Date.now() });
       toast.success(`Starting ${act.title}`);
     } else if (act.kind === "impact") {
+      setSidebarCollapsed(false);
+      persistLayout({ sidebarCollapsed: false });
       setImpactRequest({ target: act.target ?? "main.py", ts: Date.now() });
       toast.success(`Simulating impact for ${act.target ?? "main.py"}`);
     } else if (act.kind === "pr_impact") {
+      setSidebarCollapsed(false);
+      persistLayout({ sidebarCollapsed: false });
       setImpactRequest({ target: act.target ?? "main.py", ts: Date.now() });
       if (act.pr_number) {
         window.dispatchEvent(new CustomEvent("reposcope:select-pr", { detail: { prNumber: act.pr_number } }));
       }
       toast.success(`Opening Symbol-Level PR Impact${act.pr_number ? ` for PR #${act.pr_number}` : ''}`);
     } else if (act.kind === "onboarding") {
+      setSidebarCollapsed(false);
+      persistLayout({ sidebarCollapsed: false });
       setStudentMode(true);
       toast.success("Switched to Student Onboarding Mode");
     } else if (act.kind === "metrics") {
+      setSidebarCollapsed(false);
+      persistLayout({ sidebarCollapsed: false });
       setMode("tracking");
       toast.success("Switched to Repository Metrics & Churn");
     } else if (act.kind === "security") {
+      setSidebarCollapsed(false);
+      persistLayout({ sidebarCollapsed: false });
       setMode("incident");
       if ((act as any).action === "sarif") {
         window.dispatchEvent(new CustomEvent("reposcope:export-sarif"));
@@ -393,11 +464,11 @@ export default function App() {
         toast.success("Switched to 6-Engine Security Suite");
       }
     } else if (act.kind === "scaffold") {
-      window.dispatchEvent(new CustomEvent("reposcope:open-scaffold"));
+      void runScaffold();
     } else if (act.kind === "reverse_prompt") {
-      window.dispatchEvent(new CustomEvent("reposcope:open-reverse-prompt"));
+      void runReversePrompt(selectedNodeId);
     }
-  }, []);
+  }, [runScaffold, runReversePrompt, selectedNodeId]);
 
   // ── Live graph (local mode) ───────────────────────────────────────────────
   //
@@ -527,6 +598,7 @@ export default function App() {
             <LeftPanel
               onLoaded={handleLoaded}
               repoInfo={repoInfo}
+              mode={mode}
               trackingData={tracking}
               contextInfo={contextInfo}
               rawNodes={rawNodes}
@@ -590,6 +662,11 @@ export default function App() {
                 impactDirect={impactDirect}
                 impactTransitive={impactTransitive}
                 tourState={tourState}
+                onReversePrompt={() => void runReversePrompt(selectedNodeId)}
+                onScaffold={() => void runScaffold()}
+                promptBusy={promptBusy}
+                scaffoldBusy={scaffoldBusy}
+                onSelectedNodeChange={setSelectedNodeId}
               />
             )}
           </section>
@@ -694,6 +771,22 @@ export default function App() {
           onClose={() => setShowHarnessModal(false)}
         />
       )}
+
+      {/* Reverse Build Prompt modal */}
+      <ReversePromptModal
+        open={reversePrompt != null}
+        prompt={reversePrompt ?? ""}
+        onClose={() => setReversePrompt(null)}
+        onScaffold={() => void runScaffold()}
+        selectedNodeId={selectedNodeId}
+      />
+
+      {/* Scaffold modal */}
+      <ScaffoldModal
+        open={scaffold != null}
+        scaffold={scaffold}
+        onClose={() => setScaffold(null)}
+      />
     </div>
   );
 }

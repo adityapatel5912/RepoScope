@@ -28,6 +28,7 @@ interface RepoInfo {
 interface Props {
   onLoaded: (info: RepoInfo) => void;
   repoInfo: RepoInfo | null;
+  mode?: "understanding" | "tracking" | "incident";
   trackingData: unknown;
   contextInfo: { file_count?: number; node_count?: number; edge_count?: number; readme_length?: number } | null;
   rawNodes?: unknown[];
@@ -74,7 +75,7 @@ function Card({
 }
 
 export default function LeftPanel({
-  onLoaded, repoInfo, trackingData, contextInfo, rawNodes = [], loader, studentMode = false,
+  onLoaded, repoInfo, mode, trackingData, contextInfo, rawNodes = [], loader, studentMode = false,
   onHighlightNode, onHighlightImpact, tourRequest, impactRequest, onTourState,
   onShowShortcuts, onToggleDebug, onClose, onBrowserGraph, previewName = null,
 }: Props) {
@@ -224,6 +225,7 @@ export default function LeftPanel({
         <SecurityPanel
           trackingData={trackingData as never}
           repo={repoInfo ? `${repoInfo.owner}/${repoInfo.repo}` : null}
+          appMode={mode}
         />
       )}
 
@@ -249,18 +251,21 @@ export default function LeftPanel({
         <p className="text-[11px] text-text-muted leading-relaxed">
           Stored in memory only — never written to disk.
         </p>
-        <div className="flex gap-2 items-center">
+        <form
+          onSubmit={(e) => { e.preventDefault(); void saveBYOK(); }}
+          className="flex gap-2 items-center"
+        >
           <input
             type="password"
             value={byokToken}
             onChange={(e) => { setByokToken(e.target.value); setByokStatus("idle"); setByokError(null); }}
-            onKeyDown={(e) => e.key === "Enter" && void saveBYOK()}
             placeholder="ghp_…"
+            autoComplete="off"
             aria-label="GitHub personal access token"
             className="input flex-1 !py-1.5 font-mono !text-xs"
           />
           <button
-            onClick={() => void saveBYOK()}
+            type="submit"
             disabled={!byokToken.trim()}
             className="btn-secondary !py-1.5 !px-3 !text-xs shrink-0"
           >
@@ -270,7 +275,7 @@ export default function LeftPanel({
               ? "Error ✗"
               : "Save"}
           </button>
-        </div>
+        </form>
         {byokError && (
           <p className="text-[11px] text-accent-rose leading-relaxed" role="alert">
             {byokError}

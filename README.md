@@ -38,15 +38,15 @@ graph TD
         GraphStore --> ImpactSim["Explainable 3-Hop Impact Simulator (Structural + Semantic + Historical)"]
     end
 
-    subgraph APIs ["FastAPI Layer (backend/main.py)"]
+    subgraph APIs ["FastAPI Layer (backend/main.py & api/routers/)"]
         APIsHealth["/api/health & /api/local/events (SSE)"]
-        APIsTours["/api/tours/tracks & /api/tours/step"]
-        APIsOnboard["/api/onboarding/topological"]
-        APIsHotspots["/api/metrics/hotspots & /api/git/churn"]
-        APIsPR["/api/pr/impact & /api/pr/comment"]
-        APIsSim["/api/impact/simulate"]
-        APIsSecurity["/api/security/audit & /api/security/sarif"]
-        APIsScaffold["/api/scaffold/execute"]
+        APIsTours["/api/tour/generate & /api/tour/export"]
+        APIsOnboard["/api/onboard & /api/onboard/curriculum"]
+        APIsHotspots["/api/metrics/hotspots & /api/metrics/compare"]
+        APIsPR["/api/impact/pr & /api/pr/report"]
+        APIsSim["/api/impact/analyze"]
+        APIsSecurity["/api/security/scan & /api/security/sarif"]
+        APIsScaffold["/api/scaffold & /api/scaffold/download-zip"]
     end
 
     subgraph Frontends ["Unified Consumer Surfaces"]
@@ -111,7 +111,7 @@ Converts the code graph into an optimal reading and learning order based on dire
 
 ### 6. Architectural Guided Tours & Universal Chat Action Cards (V2.7)
 - **Curated Tour Tracks**: Step-by-step interactive walkthroughs across key subsystems (`Request Lifecycle`, `Data Flow`, `Blast Radius`, `Onboarding Guide`).
-- **Voice Narration**: Integrated Web Speech API and ElevenLabs TTS synthesis for hands-free codebase audio guides.
+- **Voice Narration**: Integrated OpenRouter TTS audio synthesis with browser Web Speech API fallback for hands-free codebase audio guides.
 - **Universal Chat Action Cards**: Context-aware intent detection in chat conversations emitting one-click interactive action cards (`[Launch Tour]`, `[Open Security Audit]`, `[Download SARIF]`, `[Run Simulator]`).
 - **VS Code `.tour` Export**: Standard CodeTour JSON export compatibility.
 
@@ -302,6 +302,7 @@ reposcope index . --format sqlite # alternate store format
 reposcope mcp .                   # serve the index over MCP (stdio)
 reposcope security .              # terminal security audit
 reposcope security . --sarif      # export OASIS SARIF 2.1.0 to stdout
+reposcope scaffold . --out ./app  # generate starter scaffold kit
 ```
 
 ### Option 2: Full-Stack Development (GitHub Loading, Chat, PR Bot)
@@ -390,7 +391,7 @@ Provides live CodeLens caller counts, status bar blast radius risk gauges, and a
 | **Backend** | Python 3.11+, FastAPI 0.115, SSE, httpx, GitPython, NetworkX, Uvicorn |
 | **Parsing** | Tree-sitter: Python, TypeScript, TSX, JavaScript, Go, Rust |
 | **Graph Algorithms** | PageRank centrality, Tarjan SCC cycles, Kahn DAG topological sort, reverse-BFS blast radius |
-| **LLM & Voice** | OpenRouter → Groq → NVIDIA NIM rotation, Web Speech API, ElevenLabs TTS |
+| **LLM & Voice** | OpenRouter → Groq → NVIDIA NIM rotation (plus BYOK), OpenRouter TTS, Web Speech API |
 | **MCP** | Official Python MCP SDK, stdio + Streamable HTTP transport |
 | **Extension** | VS Code Extension API, WebviewViewProvider, CodeLens, status bar |
 | **Deployment** | Render (API), Vercel (frontend), Open VSX (extension) |

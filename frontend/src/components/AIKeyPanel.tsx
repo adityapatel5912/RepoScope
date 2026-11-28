@@ -214,7 +214,10 @@ export default function AIKeyPanel() {
         </div>
       ) : (
         /* Body Form */
-        <div className="flex flex-col gap-2.5">
+        <form
+          onSubmit={(e) => { e.preventDefault(); handleSave(); }}
+          className="flex flex-col gap-2.5"
+        >
           {fetchError && (
             <span className="text-[10px] text-amber-600 font-mono">
               Note: {fetchError}
@@ -253,8 +256,8 @@ export default function AIKeyPanel() {
                 setErrorMessage(null);
                 if (status === "error") setStatus("idle");
               }}
-              onKeyDown={(e) => e.key === "Enter" && handleSave()}
               placeholder={savedKeyLast4 ? `••••••••••••${savedKeyLast4}` : "Paste your API key…"}
+              autoComplete="off"
               aria-label="API Key"
               className="input !py-1.5 font-mono !text-xs"
             />
@@ -295,13 +298,14 @@ export default function AIKeyPanel() {
           {/* Buttons */}
           <div className="flex gap-2 pt-1">
             <button
-              onClick={handleSave}
+              type="submit"
               className="btn-primary flex-1 !py-1.5 !px-3 !text-xs"
             >
               Save Key
             </button>
             {savedKeyLast4 && (
               <button
+                type="button"
                 onClick={handleClear}
                 className="btn-secondary !py-1.5 !px-3 !text-xs shrink-0"
               >
@@ -333,7 +337,7 @@ export default function AIKeyPanel() {
               </div>
             )}
           </div>
-        </div>
+        </form>
       )}
     </section>
   );

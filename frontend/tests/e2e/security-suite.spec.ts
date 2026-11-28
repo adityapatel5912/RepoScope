@@ -12,7 +12,7 @@
  */
 
 import { expect, test } from "@playwright/test";
-import { assertNoErrors, attachErrorCollector } from "./helpers";
+import { assertNoErrors, attachErrorCollector, captureJourney } from "./helpers";
 
 test.describe("Phase 13 — Six-Engine Graph-Contextual Security Suite", () => {
   test("SEC01 — runs 6-engine scan, renders categories, taint traces, and syntax-verified patches", async ({
@@ -221,9 +221,7 @@ test.describe("Phase 13 — Six-Engine Graph-Contextual Security Suite", () => {
     await sarifBtn.click();
 
     // 7. Capture visual screenshot artifact
-    const artifactPath =
-      "C:\\Users\\Admin\\.gemini\\antigravity\\brain\\a8e957cc-cfc4-4969-9c83-938efc95b952\\security_suite_panel.png";
-    await page.screenshot({ path: artifactPath, fullPage: true });
+    await captureJourney(page, "security-suite", "security_suite_panel");
 
     assertNoErrors(errorCollector);
   });

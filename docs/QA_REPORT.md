@@ -304,6 +304,17 @@ Stating the gaps matters more than claiming completeness.
 - **The Open VSX namespace is still unverified.** The listing is searchable,
   but the verified badge and stable ranking are not guaranteed.
 
+## v2.8.0 Wrap-up Verification — 2026-11-28
+
+| Check | Result | Scope & Evidence |
+|---|---|---|
+| Backend `pytest` | **587 passed, 1 skipped** | Full `backend/tests/` suite including local-mode `/api/security/scan` regression |
+| Python compile & deps | **Clean** | `python -m compileall -q backend cli` and `python -m pip check` |
+| Frontend `tsc` + Vite build | **Clean** | `npx tsc --noEmit && npm run build` (`11.74s`) |
+| VS Code extension tests | **20 / 20 passed** | `cd extensions/vscode && npm test` |
+| Playwright E2E QA | **34 passed (2.9m)** | `python scripts/qa.py` — self-contained `citations.spec.ts`, clean `captureJourney` artifacts, J22 `48.8ms`/`46.6ms` (< 100ms budget) |
+| Live Chrome DevTools QA | **Clean (0 console errors, 0 4xx/5xx)** | Tested `http://127.0.0.1:4100` against RepoScope (651 files, 2,828 nodes, 4,944 edges): Graph, Mind Map V2, Security Suite (`/api/security/scan` local-mode fix verified 200), What-If Impact (`/api/impact/analyze` 200), Harness modal, Student onboarding, and viewport overflow check (`1600x900` & `1280x800`) |
+
 ## Reproducing a failure
 
 ```bash

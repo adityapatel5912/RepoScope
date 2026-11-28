@@ -6,7 +6,7 @@
  */
 
 import { expect, test } from "@playwright/test";
-import { assertNoErrors, attachErrorCollector } from "./helpers";
+import { assertNoErrors, attachErrorCollector, captureJourney } from "./helpers";
 
 test.describe("Phase 12 — Explainable Impact Simulator", () => {
   test("IS01 — renders 3-hop dependency tree, score breakdown, and API boundaries", async ({
@@ -132,10 +132,7 @@ test.describe("Phase 12 — Explainable Impact Simulator", () => {
     await expect(page.getByText(/Downstream Test Gaps/i)).toBeVisible();
 
     // Capture visual shot of the Explainable Impact Simulator
-    await page.screenshot({
-      path: "C:/Users/Admin/.gemini/antigravity/brain/a8e957cc-cfc4-4969-9c83-938efc95b952/impact_simulator_panel.png",
-      fullPage: false,
-    });
+    await captureJourney(page, "impact-simulator", "impact_simulator_panel");
 
     assertNoErrors(errorCollector);
   });

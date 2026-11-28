@@ -225,8 +225,7 @@ export default function ImpactPanel({ repo, onHighlightImpact, request }: Props)
       </div>
 
       {/* ── PR Bot — impact report as a GitHub comment ── */}
-      {(repo || true) && (
-        <div className="mt-3 pt-3 border-t border-border-subtle flex flex-col gap-2">
+      <div className="mt-3 pt-3 border-t border-border-subtle flex flex-col gap-2">
           <h4 className="m-0 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-accent-violet">
             <GitPullRequest size={11} />
             PR Bot
@@ -375,7 +374,6 @@ export default function ImpactPanel({ repo, onHighlightImpact, request }: Props)
             </div>
           )}
         </div>
-      )}
 
       {/* ── Error ── */}
       {error && (

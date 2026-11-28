@@ -18,7 +18,7 @@
  *   - Non-destructive suggested patch viewer with AST syntax verification & copy
  *   - OASIS SARIF 2.1.0 export
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   securityScan,
   fetchSecurityPatch,
@@ -56,6 +56,8 @@ interface Props {
   trackingData: unknown;
   /** owner/repo of the loaded repository. */
   repo: string | null;
+  /** TopBar mode sync. */
+  appMode?: "understanding" | "tracking" | "incident";
 }
 
 type Tab = "tracking" | "security";
@@ -88,8 +90,13 @@ const TYPE_BADGE: Record<string, string> = {
   AUTH_BYPASS: "text-purple-500 border-purple-500/30 bg-purple-500/10",
 };
 
-export default function SecurityPanel({ trackingData, repo }: Props) {
+export default function SecurityPanel({ trackingData, repo, appMode }: Props) {
   const [tab, setTab] = useState<Tab>("tracking");
+
+  useEffect(() => {
+    if (appMode === "tracking") setTab("tracking");
+    else if (appMode === "incident") setTab("security");
+  }, [appMode]);
   const [scan, setScan] = useState<SecurityScan | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -180,17 +187,21 @@ export default function SecurityPanel({ trackingData, repo }: Props) {
     setTimeout(() => setCopiedPatchIdx(null), 2500);
   };
 
+  const stateRef = useRef({ scan, busy, repo, runScan, handleExportSarif });
+  stateRef.current = { scan, busy, repo, runScan, handleExportSarif };
+
   // Listen for chat action events
   useEffect(() => {
     const handleOpenTab = () => {
       setTab("security");
-      if (!scan && !busy && repo) {
-        void runScan();
+      const { scan: curScan, busy: curBusy, repo: curRepo, runScan: scanFn } = stateRef.current;
+      if (!curScan && !curBusy && curRepo) {
+        void scanFn();
       }
     };
     const handleExport = () => {
       setTab("security");
-      void handleExportSarif();
+      void stateRef.current.handleExportSarif();
     };
     window.addEventListener("reposcope:open-security-tab", handleOpenTab);
     window.addEventListener("reposcope:export-sarif", handleExport);
@@ -198,7 +209,7 @@ export default function SecurityPanel({ trackingData, repo }: Props) {
       window.removeEventListener("reposcope:open-security-tab", handleOpenTab);
       window.removeEventListener("reposcope:export-sarif", handleExport);
     };
-  }, [scan, busy, repo]);
+  }, []);
 
   const summary = scan?.summary;
 

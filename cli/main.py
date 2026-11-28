@@ -317,6 +317,74 @@ def security(
         typer.echo(f"    Tip: {f.get('suggestion')}")
 
 
+# ── reposcope scaffold ──────────────────────────────────────────────────────
+
+@app.command()
+def scaffold(
+    path: str = typer.Argument(".", help="Local repository path to derive the starter kit from."),
+    from_repo: str = typer.Option("", "--from", help="GitHub slug (owner/repo) or local path."),
+    out: str = typer.Option("./app", "--out", "-o", help="Destination directory for generated files."),
+    force: bool = typer.Option(False, "--force", help="Overwrite existing files in the destination."),
+) -> None:
+    """Generate a deterministic starter scaffold kit from a repository."""
+    _configure_stdio()
+    _ensure_backend_on_path()
+    from graph_builder import build_graph_from_repo
+    from repo_loader import load_repo
+    from scaffolder import Scaffolder, sanitize_rel_path
+
+    repo_slug: str | None = None
+    src_root: Path | None = None
+
+    if from_repo:
+        candidate = Path(from_repo).expanduser()
+        if candidate.is_dir():
+            src_root = candidate.resolve()
+        elif from_repo.startswith("local/"):
+            src_root = _resolve_repo(path)
+            repo_slug = from_repo
+        else:
+            repo_slug = from_repo
+            try:
+                info = load_repo(
+                    from_repo if "github.com" in from_repo else f"https://github.com/{from_repo}"
+                )
+                src_root = Path(info["local_path"]).resolve()
+            except Exception as exc:
+                typer.secho(f"Could not clone {from_repo}: {exc}", fg=typer.colors.RED, err=True)
+                raise typer.Exit(code=1) from exc
+    else:
+        src_root = _resolve_repo(path)
+
+    graph = build_graph_from_repo(str(src_root))
+    scaffolder = Scaffolder(graph, str(src_root), repo_slug)
+    result = scaffolder.generate(mode="preview")
+
+    out_dir = Path(out).expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    written = 0
+    skipped = 0
+    for f in result.get("files", []):
+        rel = sanitize_rel_path(f.get("path", ""))
+        if not rel:
+            continue
+        dest = (out_dir / rel).resolve()
+        if not dest.is_relative_to(out_dir):
+            continue
+        if dest.exists() and not force:
+            skipped += 1
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(f.get("content", ""), encoding="utf-8")
+        written += 1
+
+    typer.secho(f"RepoScope Scaffold ({result.get('project_type')})", fg=typer.colors.CYAN, bold=True)
+    typer.echo(f"  source     : {repo_slug or src_root}")
+    typer.echo(f"  output     : {out_dir}")
+    typer.echo(f"  written    : {written} file(s)" + (f" ({skipped} skipped, use --force)" if skipped else ""))
+
+
 # ── reposcope version ───────────────────────────────────────────────────────
 
 @app.command()

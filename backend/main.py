@@ -27,6 +27,42 @@ from ai_byok import PROVIDERS, resolve_provider
 from byok_manager import get_user_token, set_user_token
 from citation_verifier import verify_citation, verify_citations_in_text
 from graph_builder import build_graph_from_repo
+_ORIG_BUILD_GRAPH_FROM_REPO = build_graph_from_repo
+
+
+def _resolve_graph_for_repo(local_path: str) -> dict:
+    """Return live watcher or cached graph for `local_path`, building once if needed.
+
+    Respects test monkeypatches on `main.build_graph_from_repo`.
+    """
+    if build_graph_from_repo is not _ORIG_BUILD_GRAPH_FROM_REPO:
+        return build_graph_from_repo(local_path)
+
+    resolved_target = str(Path(local_path).resolve())
+    try:
+        from watcher import session
+
+        if session.indexer is not None and session.root:
+            if str(Path(session.root).resolve()) == resolved_target and session.indexer.graph.get("nodes"):
+                return session.indexer.graph
+    except Exception:
+        pass
+
+    try:
+        from orchestrator import clear_graph_cache, get_cached_graph
+
+        cached = get_cached_graph()
+        cached_root = cached.get("root")
+        if cached.get("nodes") and cached_root and str(Path(cached_root).resolve()) == resolved_target:
+            return cached
+
+        built = build_graph_from_repo(local_path)
+        clear_graph_cache()
+        cached.update(built)
+        cached["root"] = resolved_target
+        return built
+    except Exception:
+        return build_graph_from_repo(local_path)
 from graph_utils import build_adjacency, find_node_by_label
 from impact_analyzer import compute_blast_radius, generate_impact_narrative
 from json_utils import extract_json_object, salvage_truncated_json
@@ -498,7 +534,9 @@ async def repo_check(x_session_id: str = Header(None)):
     s = load_state()
     if not s.get("repo"):
         raise HTTPException(status_code=400, detail="No repo loaded")
-    owner, name = s["repo"].split("/", 1)
+    if "/" not in str(s["repo"]):
+        return {"commits": [], "pulls": [], "issues": [], "releases": []}
+    owner, name = str(s["repo"]).split("/", 1)
     user_token = get_user_token(x_session_id) if x_session_id else None
     gh = await query_github(owner, name, s.get("last_check"), user_token)
     diff = diff_changes(gh, s)
@@ -623,11 +661,14 @@ async def verify_citation_endpoint(
     graph = None
     if local_path:
         try:
-            from graph_store import open_graph_store
-            store = open_graph_store(local_path)
-            graph = store.load()
+            graph = await asyncio.to_thread(_resolve_graph_for_repo, local_path)
         except Exception:
-            pass
+            try:
+                from graph_store import open_graph_store
+                store = open_graph_store(local_path)
+                graph = store.load()
+            except Exception:
+                pass
 
     eff_line = start_line if start_line is not None else line
     return verify_citation(
@@ -791,7 +832,7 @@ async def reverse_prompt(
         raise HTTPException(400, "No repo loaded. Load a repo first.")
 
     try:
-        graph = await asyncio.to_thread(build_graph_from_repo, local_path)
+        graph = await asyncio.to_thread(_resolve_graph_for_repo, local_path)
         repo_name = state.get("repo")
         compiler = ReversePromptCompiler(graph, local_path, repo_name)
         result = await asyncio.to_thread(
@@ -837,7 +878,7 @@ async def scaffold(
         raise HTTPException(400, "No repo loaded. Load a repo first.")
 
     try:
-        graph = await asyncio.to_thread(build_graph_from_repo, local_path)
+        graph = await asyncio.to_thread(_resolve_graph_for_repo, local_path)
         repo_name = state.get("repo")
         scaffolder = Scaffolder(graph, local_path, repo_name)
         clean_mode = (req.mode or "preview").lower().strip()
@@ -875,7 +916,7 @@ async def scaffold_download_zip():
     if not local_path:
         raise HTTPException(400, "No repo loaded. Load a repo first.")
     try:
-        graph = await asyncio.to_thread(build_graph_from_repo, local_path)
+        graph = await asyncio.to_thread(_resolve_graph_for_repo, local_path)
         repo_name = state.get("repo")
         scaffolder = Scaffolder(graph, local_path, repo_name)
         zip_bytes = await asyncio.to_thread(scaffolder.generate_zip_bytes)
@@ -917,7 +958,7 @@ async def tour_generate(
         raise HTTPException(400, "No repo loaded. Load a repo first.")
     try:
         from tour_generator import build_tour
-        graph = await asyncio.to_thread(build_graph_from_repo, local_path)
+        graph = await asyncio.to_thread(_resolve_graph_for_repo, local_path)
         tour = await asyncio.to_thread(
             build_tour,
             graph,
@@ -951,7 +992,7 @@ async def tour_export(
         raise HTTPException(400, "No repo loaded. Load a repo first.")
     try:
         from tour_generator import build_tour, export_codetour
-        graph = await asyncio.to_thread(build_graph_from_repo, local_path)
+        graph = await asyncio.to_thread(_resolve_graph_for_repo, local_path)
         tour = await asyncio.to_thread(build_tour, graph, topic or "", 15, None, track, target_node_id)
         repo_name = state.get("repo") or "RepoScope"
         codetour_data = export_codetour(tour, repo_name)
@@ -1018,7 +1059,7 @@ async def impact_analyze(
     if not local_path:
         raise HTTPException(400, "No repo loaded. Load a repo first.")
     try:
-        graph = await asyncio.to_thread(build_graph_from_repo, local_path)
+        graph = await asyncio.to_thread(_resolve_graph_for_repo, local_path)
 
         target = find_node_by_label(graph, req.target)
         if not target:
@@ -1078,7 +1119,7 @@ async def impact_pr(
             )
             local_path = info["local_path"]
 
-        graph = await asyncio.to_thread(build_graph_from_repo, local_path)
+        graph = await asyncio.to_thread(_resolve_graph_for_repo, local_path)
         meta, files = await fetch_pr(owner, repo, req.pr_number, token)
         result = build_pr_impact(graph, meta, files)
 
@@ -1146,7 +1187,7 @@ async def onboard(
     if not local_path:
         raise HTTPException(400, "No repo loaded. Load a repo first.")
     try:
-        graph = await asyncio.to_thread(build_graph_from_repo, local_path)
+        graph = await asyncio.to_thread(_resolve_graph_for_repo, local_path)
         if not graph.get("nodes"):
             raise HTTPException(400, "Graph is empty — reload the repository.")
         payload = await asyncio.to_thread(build_onboarding, graph, provider)
@@ -1168,7 +1209,7 @@ async def onboard_curriculum():
     local_path = state.get("local_path")
     if not local_path:
         raise HTTPException(400, "No repo loaded. Load a repo first.")
-    graph = await asyncio.to_thread(build_graph_from_repo, local_path)
+    graph = await asyncio.to_thread(_resolve_graph_for_repo, local_path)
     if not graph.get("nodes"):
         raise HTTPException(400, "Graph is empty — reload the repository.")
     curriculum = await asyncio.to_thread(build_topological_curriculum, graph)
@@ -1183,7 +1224,7 @@ async def verify_onboard_challenge(req: ChallengeVerifyReq):
     local_path = state.get("local_path")
     if not local_path:
         raise HTTPException(400, "No repo loaded. Load a repo first.")
-    graph = await asyncio.to_thread(build_graph_from_repo, local_path)
+    graph = await asyncio.to_thread(_resolve_graph_for_repo, local_path)
     if not graph.get("nodes"):
         raise HTTPException(400, "Graph is empty — reload the repository.")
     curriculum = await asyncio.to_thread(build_topological_curriculum, graph)
@@ -1255,8 +1296,8 @@ async def security_scan(
                     token or GITHUB_ROTATOR.next_key() or None,
                 )
                 local_path = info["local_path"]
-    elif state.get("repo"):
-        owner, repo = state["repo"].split("/", 1)
+    elif state.get("repo") and "/" in str(state["repo"]):
+        owner, repo = str(state["repo"]).split("/", 1)
 
     if not local_path:
         raise HTTPException(400, "No repo loaded. Load a repo first.")

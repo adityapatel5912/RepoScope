@@ -4,7 +4,7 @@ This is the reference for the HTTP surface that the canvas, the CLI, and the
 VS Code extension read. The API is JSON-first. Chat and local re-index updates
 use Server-Sent Events.
 
-The working schema is **graph schema v2** (package **2.0.0**). Schema v1
+The working schema is **graph schema v2** (package **2.8.0**). Schema v1
 graphs are still accepted by the store; see [Version policy](#version-policy).
 
 The running application also exposes FastAPI's generated OpenAPI document at
@@ -70,7 +70,7 @@ reports what the process already knows.
 {
   "status": "healthy",
   "service": "reposcope-api",
-  "version": "2.0.0",
+  "version": "2.8.0",
   "schema_version": 2,
   "graph": {"loaded": true, "nodes": 1863, "edges": 3419},
   "uptime_seconds": 42,

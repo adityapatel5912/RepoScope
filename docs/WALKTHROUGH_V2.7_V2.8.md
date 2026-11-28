@@ -196,8 +196,8 @@ graph TD
 | **Python Pytest Suite** | `backend/tests/` | **PASSED** | 587 passed, 1 skipped, 0 failures |
 | **Python Bytecode Compile** | `backend/`, `cli/` | **PASSED** | 0 compile errors |
 | **Pip Environment Check** | Python 3.14 env | **PASSED** | "No broken requirements found" |
-| **Playwright E2E Suite** | `python scripts/qa.py` | **PASSED** | 34 passed in 2.9m (0 failures; 2x Retina & J22 48.8ms/46.6ms) |
-| **Live Chrome DevTools QA** | `http://127.0.0.1:4100` | **PASSED** | Mind Map, Harness, Security Scan, Impact, Student verified; 0 console errors |
+| **Playwright E2E Suite** | `python scripts/qa.py` | **PASSED** | 36 passed in 4.3m (0 failures; includes `hybrid-ai.spec.ts` & J22 95.5ms/89.2ms) |
+| **Live Chrome DevTools QA** | `http://127.0.0.1:4100` | **PASSED** | Mind Map, Harness, Security Scan, Impact, Student, + live Firebase AI Logic (`gemini-3.5-flash-lite` + App Check `HTTP 200`); 0 console errors |
 | **Frontend Production Build** | `frontend/` (Vite + TS) | **PASSED** | `tsc` clean, bundle generated |
 | **VS Code Extension Tests** | `extensions/vscode/` | **PASSED** | 20 of 20 unit tests passed |
 
@@ -210,6 +210,5 @@ graph TD
 3. **NPX MCP Launcher**: `packages/reposcope-mcp` with `bin/reposcope-mcp.js`.
 4. **Visual Gallery**: [`docs/SHOTS_GALLERY.md`](SHOTS_GALLERY.md) cataloging 14 high-DPI component verification screenshots.
 5. **Git Branches**:
-   - `experimental`: Committed (`9b8d6f4`) and pushed to GitHub.
-   - `main`: Merged and pushed to `origin/main`.
-   - Local directory `D:\Aditya\Hackathon Projects\RepoScope`: Fully synchronized.
+   - `main`: Base v2.8.0 polish & QA committed cleanly.
+   - `feat/buildhybridai-firebase`: `#BuildHybridAI` Firebase AI Logic Hybrid Inference, App Check (`addix-scholars`), Remote Config, client-side WASM fallback, and Apache-2.0 license pushed to `origin/feat/buildhybridai-firebase`.

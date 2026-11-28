@@ -96,6 +96,17 @@ npm run build
 # or run `vercel --prod` from frontend/.
 ```
 
+Set these public Vite environment variables in Vercel (see [`frontend/.env.example`](../frontend/.env.example)):
+
+- `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`
+- `VITE_FIREBASE_RECAPTCHA_SITE_KEY` (production App Check `ReCaptchaEnterpriseProvider`)
+- `VITE_FIREBASE_HYBRID_CLOUD_MODEL` (default `gemini-3.5-flash-lite`)
+
+Do **not** set `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` in production Vercel builds. Both `backend/main.py` and `frontend/vercel.json` include Content-Security-Policy allowances for Firebase AI Logic, App Check (`firebaseappcheck.googleapis.com` and `content-firebaseappcheck.googleapis.com`), Remote Config, and reCAPTCHA Enterprise.
+
+Note: On `feat/buildhybridai-firebase`, the project license in [`LICENSE`](../LICENSE) is **Apache-2.0**.
+
 The frontend is a static SPA. The catch-all rewrite to `/index.html` is
 required for deep links.
 

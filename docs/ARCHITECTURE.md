@@ -62,11 +62,13 @@ GitHub repository ────► repo loader ──┘          │
 
 | Module | Responsibility |
 |---|---|
-| `frontend/src/App.tsx` | Workspace shell, tabs, local session, graph state |
+| `frontend/src/App.tsx` | Workspace shell, tabs, local session, graph state, lifted build-prompt/scaffold modals |
 | `frontend/src/components/GraphView.tsx` | Architecture canvas, rank layout, grouping, edges |
-| `frontend/src/components/Sidebar.tsx` | File tree, insights, local folder panel, PR Bot |
-| `frontend/src/components/ChatPanel.tsx` | Cited chat, streaming, report views |
-| `frontend/src/lib/localBrowser.ts` | Browser-side Tree-sitter preview using `showDirectoryPicker` |
+| `frontend/src/components/LeftPanel.tsx` | File tree, insights, local folder panel, Security/Tracking tabs, PR Bot |
+| `frontend/src/components/ChatPanel.tsx` | Cited chat, SSE streaming, Firebase Hybrid AI chat stream & telemetry badges |
+| `frontend/src/components/HybridRouteBadge.tsx` | On-device (`0 B uploaded`) vs cloud fallback telemetry badge |
+| `frontend/src/api/firebaseHybridAI.ts` | Firebase AI Logic (`PREFER_ON_DEVICE`), App Check, Remote Config, and client-side `buildLocalGraphRepoMap` |
+| `frontend/src/api/localBrowser.ts` | Browser-side Tree-sitter WASM preview using `showDirectoryPicker` |
 | `frontend/src/api/client.ts` | Typed API client and SSE plumbing |
 
 ### Extension modules

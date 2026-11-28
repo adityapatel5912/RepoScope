@@ -315,6 +315,17 @@ Stating the gaps matters more than claiming completeness.
 | Playwright E2E QA | **34 passed (2.9m)** | `python scripts/qa.py` — self-contained `citations.spec.ts`, clean `captureJourney` artifacts, J22 `48.8ms`/`46.6ms` (< 100ms budget) |
 | Live Chrome DevTools QA | **Clean (0 console errors, 0 4xx/5xx)** | Tested `http://127.0.0.1:4100` against RepoScope (651 files, 2,828 nodes, 4,944 edges): Graph, Mind Map V2, Security Suite (`/api/security/scan` local-mode fix verified 200), What-If Impact (`/api/impact/analyze` 200), Harness modal, Student onboarding, and viewport overflow check (`1600x900` & `1280x800`) |
 
+## `#BuildHybridAI` Verification (`feat/buildhybridai-firebase`) — 2026-11-28
+
+| Check | Result | Scope & Evidence |
+|---|---|---|
+| Backend `pytest` & compile | **587 passed, 1 skipped** | `cd backend && python -m pytest -q` + `python -m compileall -q backend cli` |
+| Playwright E2E QA | **36 passed (4.3m)** | `python scripts/qa.py` — includes `hybrid-ai.spec.ts` (mocked Nano `0 B uploaded`, Cloud Fallback, Security "Explain Locally", Student "Get Hybrid Hint", and client-side AST map fallback `buildLocalGraphRepoMap` on `/api/analysis/repo-map` 503) |
+| VS Code extension tests | **20 / 20 passed** | `cd extensions/vscode && npm test` |
+| Frontend TypeScript + build | **Clean** | `cd frontend && npx tsc --noEmit && npm run build` |
+| Live No-Mock Firebase AI Logic | **HTTP 200 (`2335ms`)** | Chrome DevTools test against `http://127.0.0.1:4100` (`addix-scholars`, App Check debug token JWT exchange + `gemini-3.5-flash-lite`): verified AST citation pill [`backend/graph_builder.py`](../backend/graph_builder.py), `99.94%` AST compression, and 0 console errors |
+| Pending User-Dependent Checks | **Open** | Live on-device Chrome Desktop Gemini Nano (`ON-DEVICE · 0 B uploaded` after flag relaunch) and live deployed Vercel/Render URL verification |
+
 ## Reproducing a failure
 
 ```bash

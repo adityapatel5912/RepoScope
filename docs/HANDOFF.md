@@ -52,8 +52,8 @@ Verified in this session (`2026-11-28`):
 
 - backend pytest: **587 passed, 1 skipped** (`cd backend && python -m pytest -q`);
 - Python bytecode & environment: `python -m compileall -q backend cli` clean, `python -m pip check` clean ("No broken requirements found");
-- Playwright E2E harness (`python scripts/qa.py`): **34 passed in 2.9m** (J22 50k traversal: `48.8ms` descendants / `46.6ms` ancestors);
-- live Chrome DevTools QA against local server (`127.0.0.1:4100`, 651 files / 2,828 nodes / 4,944 edges): `POST /api/security/scan -> 200`, `POST /api/impact/analyze -> 200`, `GET /api/harness/* -> 200`, `GET /api/onboard/curriculum -> 200`, `POST /api/onboard -> 200`, `GET /api/mindmap -> 200`, zero 4xx/5xx, zero console errors, zero horizontal overflow at `1600x900` and `1280x800`;
+- Playwright E2E harness (`python scripts/qa.py`): **36 passed in 4.3m** (including `hybrid-ai.spec.ts` covering On-Device Nano `0 B uploaded`, Cloud Fallback, Security "Explain Locally", Student "Get Hybrid Hint", and client-side `buildLocalGraphRepoMap` fallback on 503; J22 50k traversal: `95.5ms` descendants / `89.2ms` ancestors);
+- live Chrome DevTools QA against local server (`127.0.0.1:4100`, 657 files / 2,871 nodes / 5,020 edges): verified live Firebase AI Logic Cloud Fallback (`gemini-3.5-flash-lite` + App Check debug token JWT exchange -> `HTTP 200`, `2335ms`, `99.94%` AST reduction, clickable AST citation, zero console errors) plus Security Suite, Impact, Harness, Student onboarding, and Mind Map V2;
 - frontend TypeScript & Vite build (`npx tsc --noEmit && npm run build`): clean (11.74s);
 - VS Code extension tests (`extensions/vscode` `npm test`): **20/20 passed**.
 - health contract: `/api/health` returns **2.8.0**, matching `pyproject.toml`.

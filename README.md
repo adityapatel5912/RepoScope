@@ -3,7 +3,7 @@
 > **The Code Graph Engine for Humans and Agents, Over One Shared Index.**
 
 [![Release: 2.8.0](https://img.shields.io/badge/Release-2.8.0-blue.svg)](pyproject.toml)
-[![License: source-available](https://img.shields.io/badge/License-source--available-orange)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB)
 ![React](https://img.shields.io/badge/React-18-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6)
@@ -163,6 +163,11 @@ Seamless one-click integration modal configuring RepoScope MCP across 9 major AI
 ### 14. BYOK Multi-Provider Engine (V1.0 - V2.0)
 - Secure, memory-only key management for Groq, NVIDIA NIM, OpenAI, Anthropic, and OpenRouter.
 - Multi-key rotation and zero disk persistence for high-security environments.
+
+### 15. Firebase AI Logic Hybrid Inference (Nano <-> Cloud)
+- **AST-Compressed On-Device AI**: Compresses repositories by up to ~99.8% into grounded PageRank AST subgraphs (or client-side `buildLocalGraphRepoMap()` in WASM browser mode) so Chrome Built-in AI (**Gemini Nano** via `InferenceMode.PREFER_ON_DEVICE`) answers repo questions, security triage (`Explain Locally`), and Student hints (`Get Hybrid Hint`) with **`0 B` uploaded**.
+- **Seamless Cloud Fallback**: Automatically falls back to **Cloud Gemini** (`gemini-3.5-flash-lite` via `GoogleAIBackend`) when Gemini Nano is unavailable or switched in the TopBar telemetry pill.
+- **App Check & Remote Config**: Protected with `ReCaptchaEnterpriseProvider` (plus localhost debug tokens) and dynamic Remote Config model resolution (`hybrid_cloud_model`).
 
 ---
 

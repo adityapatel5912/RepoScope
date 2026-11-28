@@ -7,6 +7,18 @@ on a separate marketplace.
 
 ## [Unreleased]
 
+### Added
+
+- **Firebase AI Logic Hybrid Inference (`#BuildHybridAI`, branch `feat/buildhybridai-firebase`).**
+  - Added [`frontend/src/api/firebaseHybridAI.ts`](frontend/src/api/firebaseHybridAI.ts) integrating `firebase/ai` (`GoogleAIBackend`, `InferenceMode.PREFER_ON_DEVICE`, `ONLY_ON_DEVICE`, `ONLY_IN_CLOUD`), `firebase/app-check` (localhost debug token + production `ReCaptchaEnterpriseProvider` bound to `addix-scholars`), and `firebase/remote-config` (`hybrid_cloud_model`, default `gemini-3.5-flash-lite`).
+  - Added [`buildLocalGraphRepoMap()`](frontend/src/api/firebaseHybridAI.ts) and enabled `ChatPanel` in browser Tree-sitter WASM preview mode so pure in-browser folder analysis + on-device Gemini Nano run with zero backend uploads, plus seamless fallback when `/api/analysis/repo-map` is unavailable.
+  - Added TopBar live hybrid telemetry pill & mode switcher, [`HybridRouteBadge.tsx`](frontend/src/components/HybridRouteBadge.tsx) provenance pills (`ON-DEVICE (Gemini Nano) · 0 B uploaded` vs `CLOUD FALLBACK`), 1-click *Explain Locally (Hybrid AI)* in `SecurityPanel.tsx`, and *Get Hybrid Hint* in `OnboardingPath.tsx`.
+  - Added Playwright E2E coverage in [`frontend/tests/e2e/hybrid-ai.spec.ts`](frontend/tests/e2e/hybrid-ai.spec.ts) and updated CSP rules in `backend/main.py` and `frontend/vercel.json`.
+
+### Changed
+
+- Relicensed the `feat/buildhybridai-firebase` hackathon branch to **Apache License, Version 2.0** (`LICENSE`).
+
 ### Fixed
 
 - **Wrap-up polish across UI, caching, CLI, and QA.**

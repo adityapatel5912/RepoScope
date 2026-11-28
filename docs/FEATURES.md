@@ -368,19 +368,23 @@ These are intentionally not presented as shipped:
 - Excluding test fixtures from “architecture” by default.
 - VS Code Marketplace publishing (blocked on an Azure DevOps PAT).
 - Open VSX namespace verification (the listing is searchable without it).
-- Render redeployment of the health-version fix.
+- Render redeployment with the latest `feat/buildhybridai-firebase` CSP headers (live Render currently serves `2.8.0` from `main`).
 
 The roadmap tracks the feature gaps. The verification checklist tracks the
 manual work.
 
 ---
 
+## 17b. Firebase Hybrid AI (On-Device Gemini Nano + Cloud Fallback)
+
+- **Official SDK:** `firebase/ai` (`getAI(app, { backend: new GoogleAIBackend() })`, `InferenceMode.PREFER_ON_DEVICE`, `ONLY_ON_DEVICE`, `ONLY_IN_CLOUD`).
+- **Telemetry & Provenance:** TopBar live readiness pill (`Nano Ready` / `Hybrid Cloud`) and per-message provenance badges (`ON-DEVICE (Gemini Nano) · 0 B uploaded` vs `CLOUD FALLBACK (gemini-3.5-flash-lite)`).
+- **Grounded Compression & Browser WASM Mode:** Uses `/api/analysis/repo-map` when a backend is attached, or `buildLocalGraphRepoMap()` over in-memory Tree-sitter WASM nodes/edges for 0-server-upload Q&A and Render cold-start resilience.
+- **Security & Onboarding Actions:** 1-click *Explain Locally (Hybrid AI)* on security findings and *Get Hybrid Hint* on Student Onboarding checkpoints.
+- **App Check & Remote Config:** Production `ReCaptchaEnterpriseProvider`, localhost debug token (`CustomProvider`), and dynamic cloud model lookup (`hybrid_cloud_model`, default `gemini-3.5-flash-lite`).
+
+---
+
 ## 18. License
 
-RepoScope is **source-available**, not OSI Open Source. The
-[RepoScope Source-Available License 1.0](../LICENSE) lets you run, modify, and
-use it in your own projects, including internal business projects. It does not
-let you republish, distribute, sublicense, sell, or otherwise commercially
-exploit RepoScope or a modified version without prior written permission. The
-extension carries the same terms in
-[`extensions/vscode/LICENSE`](../extensions/vscode/LICENSE).
+Licensed under the **Apache License, Version 2.0** ([LICENSE](../LICENSE)). Earlier published `2.0.1` Open VSX artifacts remain MIT as originally published.

@@ -1817,7 +1817,7 @@
   {
     "op": "add-textbox",
     "slide": "SLIDE_12",
-    "text": "587+ Verified Automated Tests\n\u2022 Pytest Test Suite: 587 passing backend unit, integration, and security tests (1 skipped).\n\u2022 Playwright & Extension Suites: 34 E2E browser journeys + 20 VS Code extension unit tests.\n\u2022 Source-Available 1.0: Free to inspect, customize, and self-host for internal teams.",
+    "text": "587+ Verified Automated Tests\n\u2022 Pytest Test Suite: 587 passing backend unit, integration, and security tests (1 skipped).\n\u2022 Playwright & Extension Suites: 35 E2E browser journeys + 20 VS Code extension unit tests.\n\u2022 Apache-2.0 License: OSI Open Source, ready to inspect, fork, and deploy.",
     "x": 645,
     "y": 130,
     "width": 255,
@@ -1962,7 +1962,7 @@
   {
     "op": "add-textbox",
     "slide": "SLIDE_13",
-    "text": "3. Join the Community\n\u2022 GitHub: github.com/adityapatel5912/RepoScope\n\u2022 Open VSX: adityapatel5912.reposcope\n\u2022 Source-Available License 1.0\n\u2022 Built for the AI-assisted engineering future.",
+    "text": "3. Join the Community\n\u2022 GitHub: github.com/adityapatel5912/RepoScope\n\u2022 Open VSX: adityapatel5912.reposcope\n\u2022 Apache-2.0 Open Source License\n\u2022 Built for the AI-assisted engineering future.",
     "x": 645,
     "y": 130,
     "width": 255,

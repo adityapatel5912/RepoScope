@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
-import { Cpu, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
+import { Cpu, CheckCircle2, AlertCircle, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "./Toasts";
+import {
+  isFirebaseHybridConfigured,
+  getStoredAiRoute,
+  setStoredAiRoute,
+  probeChromeNano,
+  HYBRID_CHANGE_EVENT,
+  type NanoAvailability,
+} from "../api/firebaseHybridAI";
 
 interface ProviderSpec {
   id: string;
@@ -60,6 +68,23 @@ export default function AIKeyPanel() {
   const [savedKeyLast4, setSavedKeyLast4] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const hybridAvailable = isFirebaseHybridConfigured();
+  const [aiRoute, setAiRoute] = useState<"hybrid" | "backend">(
+    () => getStoredAiRoute() ?? (hybridAvailable && !sessionStorage.getItem("rs-ai-key") ? "hybrid" : "backend")
+  );
+  const [nanoStatus, setNanoStatus] = useState<NanoAvailability>("unsupported");
+
+  useEffect(() => {
+    if (!hybridAvailable) return;
+    void probeChromeNano().then(setNanoStatus);
+    const onChange = () => {
+      const explicit = getStoredAiRoute();
+      if (explicit) setAiRoute(explicit);
+      void probeChromeNano().then(setNanoStatus);
+    };
+    window.addEventListener(HYBRID_CHANGE_EVENT, onChange);
+    return () => window.removeEventListener(HYBRID_CHANGE_EVENT, onChange);
+  }, [hybridAvailable]);
 
   // Load from sessionStorage on mount
   useEffect(() => {
@@ -173,6 +198,8 @@ export default function AIKeyPanel() {
     setApiKey(""); // clear plain text input
     setStatus("saved");
     setErrorMessage(null);
+    setStoredAiRoute("backend");
+    setAiRoute("backend");
     toast.success("AI key saved (session only)");
   };
 
@@ -186,7 +213,10 @@ export default function AIKeyPanel() {
     setApiKey("");
     setStatus("idle");
     setErrorMessage(null);
-    toast.success("AI key cleared. Using server key.");
+    const nextRoute = hybridAvailable ? "hybrid" : "backend";
+    setStoredAiRoute(nextRoute);
+    setAiRoute(nextRoute);
+    toast.success(hybridAvailable ? "AI key cleared. Using Firebase Hybrid AI." : "AI key cleared. Using server key.");
   };
 
   return (
@@ -196,6 +226,52 @@ export default function AIKeyPanel() {
         <Cpu size={12} className="text-text-muted" />
         <h3 className="label-caps">AI Provider (BYOK)</h3>
       </div>
+
+      {hybridAvailable && (
+        <div className="p-2 rounded-lg bg-bg-panel-alt border border-border-hairline flex flex-col gap-1.5">
+          <div className="flex items-center justify-between text-[10px]">
+            <span className="font-semibold text-text-primary flex items-center gap-1">
+              <Sparkles size={10} className="text-accent-emerald" />
+              Active Web AI Route
+            </span>
+            <span className="font-mono text-text-muted">
+              Nano: {nanoStatus}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-1">
+            <button
+              type="button"
+              data-testid="route-hybrid-btn"
+              onClick={() => {
+                setStoredAiRoute("hybrid");
+                setAiRoute("hybrid");
+              }}
+              className={`px-2 py-1 rounded text-[10px] font-semibold border transition-colors ${
+                aiRoute === "hybrid"
+                  ? "bg-accent-emerald/15 border-accent-emerald text-accent-emerald"
+                  : "bg-bg-panel border-border-subtle text-text-muted hover:text-text-primary"
+              }`}
+            >
+              Firebase Hybrid AI
+            </button>
+            <button
+              type="button"
+              data-testid="route-backend-btn"
+              onClick={() => {
+                setStoredAiRoute("backend");
+                setAiRoute("backend");
+              }}
+              className={`px-2 py-1 rounded text-[10px] font-semibold border transition-colors ${
+                aiRoute === "backend"
+                  ? "bg-accent-cyan/15 border-accent-cyan text-accent-cyan"
+                  : "bg-bg-panel border-border-subtle text-text-muted hover:text-text-primary"
+              }`}
+            >
+              Server / BYOK Key
+            </button>
+          </div>
+        </div>
+      )}
 
       <p className="text-[11px] text-text-muted leading-relaxed">
         Stored in tab memory only — never persisted to the backend.

@@ -1,8 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { Bug, Keyboard, Settings, Link2, X, Menu, GraduationCap, ShieldCheck, ExternalLink, Network, Boxes, Bot } from "lucide-react";
+import { Bug, Keyboard, Settings, Link2, X, Menu, GraduationCap, ShieldCheck, ExternalLink, Network, Boxes, Bot, Cpu, Cloud } from "lucide-react";
 import { clsx } from "clsx";
 import type { RepoLoader } from "../hooks/useRepoLoader";
 import LoadingStepper from "./LoadingStepper";
+import {
+  getHybridPreference,
+  setHybridPreference,
+  probeChromeNano,
+  isFirebaseHybridConfigured,
+  HYBRID_CHANGE_EVENT,
+  type HybridPreference,
+  type NanoAvailability,
+} from "../api/firebaseHybridAI";
 
 type Mode = "understanding" | "tracking" | "incident";
 export type ViewMode = "graph" | "mindmap";
@@ -55,6 +64,28 @@ export default function TopBar({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [chipEditing, setChipEditing]   = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
+  const hybridEnabled = isFirebaseHybridConfigured();
+  const [hybridPref, setHybridPref] = useState<HybridPreference>(() => getHybridPreference());
+  const [nanoStatus, setNanoStatus] = useState<NanoAvailability>("unsupported");
+
+  useEffect(() => {
+    if (!hybridEnabled) return;
+    let alive = true;
+    void probeChromeNano().then((s) => {
+      if (alive) setNanoStatus(s);
+    });
+    const onHybridChange = () => {
+      setHybridPref(getHybridPreference());
+      void probeChromeNano().then((s) => {
+        if (alive) setNanoStatus(s);
+      });
+    };
+    window.addEventListener(HYBRID_CHANGE_EVENT, onHybridChange);
+    return () => {
+      alive = false;
+      window.removeEventListener(HYBRID_CHANGE_EVENT, onHybridChange);
+    };
+  }, [hybridEnabled]);
 
   // Close settings popover on outside click
   useEffect(() => {
@@ -307,6 +338,40 @@ export default function TopBar({
               <span className="hidden md:inline">Student</span>
             </button>
           </>
+        )}
+
+        {/* Live Firebase Hybrid AI Telemetry Pill + Mode Switcher (#BuildHybridAI) */}
+        {hybridEnabled && (
+          <div
+            data-testid="hybrid-ai-pill"
+            data-nano-status={nanoStatus}
+            className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-lg border-[1.5px] border-border-subtle bg-bg-panel-alt text-[11px] font-medium shrink-0"
+            title={`Firebase AI Logic Hybrid Inference — Chrome Gemini Nano: ${nanoStatus}`}
+          >
+            {nanoStatus === "available" ? (
+              <Cpu size={12} className="text-accent-emerald shrink-0" />
+            ) : (
+              <Cloud size={12} className="text-accent-cyan shrink-0" />
+            )}
+            <span className="hidden lg:inline font-mono text-[10px] font-semibold text-text-primary whitespace-nowrap">
+              {nanoStatus === "available" ? "Nano Ready" : "Hybrid Cloud"}
+            </span>
+            <select
+              aria-label="Hybrid AI Inference Mode"
+              data-testid="hybrid-mode-select"
+              value={hybridPref}
+              onChange={(e) => {
+                const next = e.target.value as HybridPreference;
+                setHybridPref(next);
+                setHybridPreference(next);
+              }}
+              className="bg-transparent text-[10px] font-mono text-text-secondary focus:outline-none cursor-pointer"
+            >
+              <option value="auto">Auto Hybrid</option>
+              <option value="on_device">On-Device Only</option>
+              <option value="cloud">Cloud Fallback</option>
+            </select>
+          </div>
         )}
 
         {/* Shortcuts — settings popover covers these on small screens */}

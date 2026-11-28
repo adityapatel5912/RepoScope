@@ -206,11 +206,22 @@ async def security_headers(request: Request, call_next):
         # The optional in-browser parser compiles Tree-sitter WebAssembly.
         # `wasm-unsafe-eval` permits WebAssembly compilation without
         # re-enabling JavaScript `eval` / `new Function`.
-        "script-src 'self' 'wasm-unsafe-eval'; "
+        # Firebase App Check (reCAPTCHA Enterprise) loads its challenge script
+        # from Google hosts when enabled.
+        "script-src 'self' 'wasm-unsafe-eval' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com data:; "
         "img-src 'self' data: blob:; "
-        "connect-src 'self'; "
+        "frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; "
+        "connect-src 'self' "
+        "https://firebase.googleapis.com "
+        "https://firebaseinstallations.googleapis.com "
+        "https://firebaseappcheck.googleapis.com "
+        "https://content-firebaseappcheck.googleapis.com "
+        "https://firebaseremoteconfig.googleapis.com "
+        "https://firebasevertexai.googleapis.com "
+        "https://generativelanguage.googleapis.com "
+        "https://www.google.com; "
         "frame-ancestors 'none'"
     )
     # Access log: method, path, status, duration
@@ -510,6 +521,7 @@ async def health():
             "nvidia_keys": NVIDIA_ROTATOR.count(),
             "github_keys": GITHUB_ROTATOR.count(),
         },
+        "qa_mode": os.getenv("REPOSCOPE_QA") == "1",
     }
 
 

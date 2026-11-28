@@ -16,6 +16,12 @@ import {
 } from "../api/features";
 import { toast } from "./Toasts";
 import { SkeletonCard } from "./Skeleton";
+import HybridRouteBadge from "./HybridRouteBadge";
+import {
+  hintOnboardingChallengeHybrid,
+  isFirebaseHybridConfigured,
+  type HybridTelemetry,
+} from "../api/firebaseHybridAI";
 import {
   GraduationCap,
   RefreshCw,
@@ -58,16 +64,36 @@ function loadProgress(repo: string): number[] {
 // ── Tier Challenge Solver ───────────────────────────────────────────────────
 function TierChallengeCard({
   tier,
+  tierName,
+  filesSummary,
   challenge,
   onSolved,
 }: {
   tier: number;
+  tierName: string;
+  filesSummary: string[];
   challenge: OnboardTier["challenges"][0];
   onSolved: () => void;
 }) {
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ correct: boolean; message: string } | null>(null);
+  const [hintBusy, setHintBusy] = useState(false);
+  const [hybridHint, setHybridHint] = useState<{ text: string; telemetry: HybridTelemetry } | null>(null);
+  const hybridEnabled = isFirebaseHybridConfigured();
+
+  const handleHybridHint = async () => {
+    if (hintBusy) return;
+    setHintBusy(true);
+    try {
+      const res = await hintOnboardingChallengeHybrid(challenge, tierName, filesSummary);
+      setHybridHint({ text: res.text, telemetry: res.telemetry });
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Hybrid AI hint failed");
+    } finally {
+      setHintBusy(false);
+    }
+  };
 
   const handleVerify = async () => {
     if (selectedIdx === null || submitting) return;
@@ -123,7 +149,7 @@ function TierChallengeCard({
         })}
       </div>
 
-      <div className="flex items-center gap-2 mt-1">
+      <div className="flex flex-wrap items-center gap-2 mt-1">
         <button
           onClick={handleVerify}
           disabled={selectedIdx === null || submitting}
@@ -131,7 +157,29 @@ function TierChallengeCard({
         >
           {submitting ? "Verifying..." : "Verify with AST Graph"}
         </button>
+        {hybridEnabled && (
+          <button
+            type="button"
+            data-testid="onboarding-hybrid-hint-btn"
+            disabled={hintBusy}
+            onClick={() => void handleHybridHint()}
+            className="btn-secondary !py-1 !px-2.5 !text-2xs font-semibold flex items-center gap-1"
+          >
+            <Sparkles size={11} className="text-accent-emerald" />
+            <span>{hintBusy ? "Thinking…" : "Get Hybrid Hint"}</span>
+          </button>
+        )}
       </div>
+
+      {hybridHint && (
+        <div
+          data-testid="onboarding-hybrid-hint"
+          className="p-2 rounded text-2xs leading-relaxed border border-accent-emerald/30 bg-accent-emerald/5 text-text-secondary mt-1"
+        >
+          <div>{hybridHint.text}</div>
+          <HybridRouteBadge compact telemetry={hybridHint.telemetry} />
+        </div>
+      )}
 
       {feedback && (
         <div
@@ -237,7 +285,16 @@ function TierCard({
                 <Sparkles size={11} /> Graph-Graded Checkpoint
               </span>
               {tier.challenges.map((ch) => (
-                <TierChallengeCard key={ch.id} tier={tier.tier} challenge={ch} onSolved={onComplete} />
+                <TierChallengeCard
+                  key={ch.id}
+                  tier={tier.tier}
+                  tierName={tier.name}
+                  filesSummary={tier.files.map(
+                    (f) => `${f.path} (${f.role}, in:${f.in_degree}, out:${f.out_degree})`
+                  )}
+                  challenge={ch}
+                  onSolved={onComplete}
+                />
               ))}
             </div>
           )}

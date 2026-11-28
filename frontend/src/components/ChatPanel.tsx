@@ -5,7 +5,13 @@ import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { streamChat } from "../api/client";
 import type { ContextPayload, CitationItem, ChatAction } from "../api/client";
+import {
+  streamHybridRepoChat,
+  shouldUseFirebaseHybrid,
+  type HybridTelemetry,
+} from "../api/firebaseHybridAI";
 import CitationPill from "./CitationPill";
+import HybridRouteBadge from "./HybridRouteBadge";
 import { toast } from "./Toasts";
 import {
   Send, Copy, Check, Mic, MicOff, User, Map, GraduationCap,
@@ -19,6 +25,7 @@ interface Message {
   done?: boolean;
   citations?: CitationItem[];
   actions?: ChatAction[];
+  telemetry?: HybridTelemetry;
 }
 
 interface DebugEvent {
@@ -31,6 +38,9 @@ interface Props {
   mode: string;
   repo: string | null;
   disabled?: boolean;
+  previewName?: string | null;
+  rawNodes?: unknown[];
+  rawEdges?: unknown[];
   onContext: (d: ContextPayload) => void;
   onTracking: (d: unknown) => void;
   onToken: () => void;
@@ -324,7 +334,8 @@ function renderActionIcon(kind: string) {
 }
 
 export default function ChatPanel({
-  mode, repo, disabled, onContext, onTracking, onToken, onEvent,
+  mode, repo, disabled, previewName, rawNodes, rawEdges,
+  onContext, onTracking, onToken, onEvent,
   debugMode, prefillMessage, onPrefillConsumed, onCitationClick, onActionClick,
 }: Props) {
   const [msgs, setMsgs]         = useState<Message[]>([]);
@@ -332,10 +343,22 @@ export default function ChatPanel({
   const [busy, setBusy]         = useState(false);
   const [listening, setListening] = useState(false);
   const [debugLog, setDebugLog] = useState<DebugEvent[]>([]);
+  const [qaMode, setQaMode]     = useState(false);
   const bottomRef               = useRef<HTMLDivElement>(null);
   const inputRef                = useRef<HTMLTextAreaElement>(null);
   const controllerRef           = useRef<AbortController | null>(null);
   const recogRef                = useRef<SpeechRecognitionLike | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/health")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((h) => {
+        if (alive && h && typeof h.qa_mode === "boolean") setQaMode(h.qa_mode);
+      })
+      .catch(() => { /* ignore offline health check */ });
+    return () => { alive = false; };
+  }, []);
 
   const addDebug = (event: string, summary: string) => {
     const ts = new Date().toLocaleTimeString();
@@ -373,6 +396,52 @@ export default function ChatPanel({
     controllerRef.current = controller;
 
     try {
+      if (shouldUseFirebaseHybrid(qaMode) || previewName) {
+        const result = await streamHybridRepoChat(mode, q, repo, {
+          signal: controller.signal,
+          previewName,
+          rawNodes,
+          rawEdges,
+          onCompressionReady: (map) => {
+            addDebug(
+              "context",
+              `Hybrid AST map: ${map.tokens} tokens (${map.reduction_pct}% reduction)`
+            );
+            onEvent("context");
+          },
+          onToken: (t) => {
+            setMsgs((m) => {
+              const copy = [...m];
+              const last = copy[copy.length - 1];
+              copy[copy.length - 1] = { ...last, text: last.text + t };
+              return copy;
+            });
+            onToken();
+            onEvent("token");
+          },
+        });
+        setMsgs((m) => {
+          const copy = [...m];
+          const last = copy[copy.length - 1];
+          if (last) {
+            copy[copy.length - 1] = {
+              ...last,
+              done: true,
+              citations: result.citations.length > 0 ? result.citations : undefined,
+              telemetry: result.telemetry,
+            };
+          }
+          return copy;
+        });
+        setBusy(false);
+        addDebug(
+          "done",
+          `hybrid ${result.telemetry.routeUsed} (${result.telemetry.latencyMs}ms, ${result.telemetry.externalBytesUploaded} B sent)`
+        );
+        onEvent("done");
+        return;
+      }
+
       await streamChat(mode, q, repo, {
         onContext: (ctx) => {
           onContext(ctx);
@@ -615,6 +684,11 @@ export default function ChatPanel({
                           <span className="truncate">{act.title}</span>
                         </button>
                       ))}
+                    </div>
+                  )}
+                  {m.done && m.telemetry && (
+                    <div>
+                      <HybridRouteBadge telemetry={m.telemetry} />
                     </div>
                   )}
                   {m.done && m.text && <CopyBtn text={m.text} />}

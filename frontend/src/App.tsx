@@ -23,6 +23,7 @@ import { streamLocalEvents } from "./api/local";
 import { openInEditor } from "./utils/openInEditor";
 import { loadIdePrefs, type IdePrefs } from "./utils/ideLinks";
 import type { BrowserGraph } from "./api/localBrowser";
+import { isFirebaseHybridConfigured } from "./api/firebaseHybridAI";
 
 type Mode = "understanding" | "tracking" | "incident";
 
@@ -672,7 +673,7 @@ export default function App() {
           </section>
 
           {/* Divider — drag to resize */}
-          {!chatCollapsed && !previewActive && (
+          {!chatCollapsed && (!previewActive || isFirebaseHybridConfigured()) && (
             <div
               role="separator"
               aria-orientation="horizontal"
@@ -683,7 +684,7 @@ export default function App() {
           )}
 
           {/* Chat panel */}
-          {!chatCollapsed && !previewActive && (
+          {!chatCollapsed && (!previewActive || isFirebaseHybridConfigured()) && (
             <section
               className="w-full min-h-0 flex-[0_0_auto] flex flex-col bg-bg-panel border-t-[1.5px] border-border-subtle"
               style={{ height: `${chatHeightPct}%` }}
@@ -692,9 +693,13 @@ export default function App() {
                 <div className="min-w-0 flex items-baseline gap-2">
                   <h2 className="label-caps !text-text-primary">AI Assistant</h2>
                   <p className="text-[11px] text-text-muted truncate hidden sm:block">
-                    {mode === "tracking"  ? "Track changes & PRs in real time" :
-                     mode === "incident"  ? "Incident response & root-cause analysis" :
-                                            "Understand your codebase with natural language"}
+                    {previewActive
+                      ? "In-browser WASM graph · On-device Gemini Nano / Hybrid AI"
+                      : mode === "tracking"
+                      ? "Track changes & PRs in real time"
+                      : mode === "incident"
+                      ? "Incident response & root-cause analysis"
+                      : "Understand your codebase with natural language"}
                   </p>
                 </div>
                 <button
@@ -709,8 +714,11 @@ export default function App() {
               <div className="flex-1 min-h-0 overflow-hidden">
                 <ChatPanel
                   mode={mode}
-                  repo={repo}
-                  disabled={!repo}
+                  repo={repo ?? browserPreview?.name ?? null}
+                  disabled={!repo && !browserPreview}
+                  previewName={browserPreview?.name ?? null}
+                  rawNodes={rawNodes}
+                  rawEdges={rawEdges}
                   onContext={handleContext}
                   onTracking={setTracking}
                   onToken={() => setTokenCount((c) => c + 1)}

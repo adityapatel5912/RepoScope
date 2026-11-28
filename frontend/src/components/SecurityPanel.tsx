@@ -30,6 +30,12 @@ import {
 import { toast } from "./Toasts";
 import { SkeletonCard } from "./Skeleton";
 import TrackingPanel from "./TrackingPanel";
+import HybridRouteBadge from "./HybridRouteBadge";
+import {
+  explainSecurityFindingHybrid,
+  isFirebaseHybridConfigured,
+  type HybridTelemetry,
+} from "../api/firebaseHybridAI";
 import {
   ShieldAlert,
   ShieldCheck,
@@ -108,6 +114,35 @@ export default function SecurityPanel({ trackingData, repo, appMode }: Props) {
   // Expanded patches state: flag_index -> SecurityPatch | "loading"
   const [patchMap, setPatchMap] = useState<Record<number, SecurityPatch | "loading">>({});
   const [copiedPatchIdx, setCopiedPatchIdx] = useState<number | null>(null);
+  const [hybridExplainMap, setHybridExplainMap] = useState<
+    Record<number, { text: string; telemetry: HybridTelemetry } | "loading" | { error: string }>
+  >({});
+  const hybridEnabled = isFirebaseHybridConfigured();
+
+  const handleExplainHybrid = async (f: SecurityFlag, idx: number) => {
+    if (hybridExplainMap[idx] === "loading") return;
+    setHybridExplainMap((prev) => ({ ...prev, [idx]: "loading" }));
+    try {
+      const res = await explainSecurityFindingHybrid({
+        type: f.type,
+        severity: f.severity,
+        file: f.file,
+        line: f.line,
+        detail: f.detail,
+        suggestion: f.suggestion,
+        cwe: f.cwe,
+        source_file: f.trace?.source_file,
+        sink_file: f.trace?.sink_file,
+      });
+      setHybridExplainMap((prev) => ({
+        ...prev,
+        [idx]: { text: res.text, telemetry: res.telemetry },
+      }));
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Hybrid AI explanation failed";
+      setHybridExplainMap((prev) => ({ ...prev, [idx]: { error: msg } }));
+    }
+  };
 
   const runScan = async () => {
     if (busy) return;
@@ -451,16 +486,61 @@ export default function SecurityPanel({ trackingData, repo, appMode }: Props) {
                         )}
 
                         {/* Patch Suggestions */}
-                        {f.patch_available && (
-                          <div className="mt-1 flex flex-col gap-1">
-                            <button
-                              onClick={() => void handleTogglePatch(f, i)}
-                              className="self-start text-[10px] font-medium text-accent-primary hover:underline flex items-center gap-1"
-                            >
-                              <FileCode size={10} />
-                              <span>{patchState ? "Hide Suggested Patch" : "View Suggested Patch"}</span>
-                              {patchState ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
-                            </button>
+                        {(f.patch_available || hybridEnabled) && (
+                          <div className="mt-1 flex flex-col gap-1.5">
+                            <div className="flex flex-wrap items-center gap-3">
+                              {f.patch_available && (
+                                <button
+                                  onClick={() => void handleTogglePatch(f, i)}
+                                  className="text-[10px] font-medium text-accent-primary hover:underline flex items-center gap-1"
+                                >
+                                  <FileCode size={10} />
+                                  <span>{patchState ? "Hide Suggested Patch" : "View Suggested Patch"}</span>
+                                  {patchState ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
+                                </button>
+                              )}
+                              {hybridEnabled && (
+                                <button
+                                  type="button"
+                                  data-testid="security-explain-hybrid-btn"
+                                  disabled={hybridExplainMap[i] === "loading"}
+                                  onClick={() => void handleExplainHybrid(f, i)}
+                                  className="text-[10px] font-semibold text-accent-emerald hover:underline flex items-center gap-1"
+                                >
+                                  <ShieldCheck size={10} />
+                                  <span>
+                                    {hybridExplainMap[i] === "loading"
+                                      ? "Analyzing locally…"
+                                      : "Explain Locally (Hybrid AI)"}
+                                  </span>
+                                </button>
+                              )}
+                            </div>
+
+                            {typeof hybridExplainMap[i] === "object" &&
+                              hybridExplainMap[i] !== null &&
+                              "error" in hybridExplainMap[i] && (
+                                <div className="p-2 rounded bg-accent-rose/10 border border-accent-rose/30 text-[10px] text-accent-rose">
+                                  {(hybridExplainMap[i] as { error: string }).error}
+                                </div>
+                              )}
+
+                            {typeof hybridExplainMap[i] === "object" &&
+                              hybridExplainMap[i] !== null &&
+                              "text" in hybridExplainMap[i] && (
+                                <div
+                                  data-testid="security-hybrid-explanation"
+                                  className="p-2 rounded bg-bg-panel border border-accent-emerald/30 text-[10px] text-text-secondary leading-relaxed whitespace-pre-wrap"
+                                >
+                                  <div>{(hybridExplainMap[i] as { text: string }).text}</div>
+                                  <HybridRouteBadge
+                                    compact
+                                    telemetry={
+                                      (hybridExplainMap[i] as { telemetry: HybridTelemetry }).telemetry
+                                    }
+                                  />
+                                </div>
+                              )}
 
                             {patchState === "loading" && (
                               <div className="p-2 rounded bg-bg-panel text-[10px] text-text-muted flex items-center gap-2">

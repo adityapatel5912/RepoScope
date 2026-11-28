@@ -2,9 +2,7 @@
 
 **Current release:** package **2.8.0**, local extension **2.8.0** (Open VSX currently serves **2.0.1**).
 **State:** code complete for the v2.8.0 scope; documentation synchronized; automated checks recorded below. The four manual release checks remain open.
-**License:** RepoScope Source-Available License 1.0 — use and modify in your
-own projects, but no republishing or commercial exploitation without written
-permission. It is **not** OSI Open Source.
+**License:** Apache License, Version 2.0 (`Apache-2.0`) — see [`LICENSE`](../LICENSE).
 
 ## What exists
 
@@ -92,8 +90,7 @@ OpenRouter → Groq → NVIDIA chain.
 - The VS Code Marketplace needs an Azure DevOps PAT.
 - The health endpoint must report **2.0.0**; Render still runs the old
   `1.0.0` build until a deploy is approved.
-- The license is source-available, not OSI Open Source. Do not describe it as
-  MIT or "open source" in release copy.
+- The hackathon branch (`feat/buildhybridai-firebase`) is licensed under the OSI-approved **Apache-2.0** license (`LICENSE`).
 - The already-published extension **2.0.1** and the existing
   `reposcope-2.0.1.vsix` were released under MIT. Those grants cannot be
   revoked. The source tree and future builds use the source-available license;

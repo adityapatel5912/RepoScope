@@ -415,9 +415,7 @@ Provides live CodeLens caller counts, status bar blast radius risk gauges, and a
 
 ## License
 
-RepoScope is **source-available**, not OSI Open Source. You may read, run, modify, and use it in your own projects, including internal business projects. You may not republish, distribute, sublicense, sell, or otherwise commercially exploit RepoScope or a modified version without prior written permission from the copyright holder. See [LICENSE](LICENSE) for complete terms.
-
-Earlier releases were published under MIT, and those grants cannot be revoked. That includes the currently published Open VSX extension **2.0.1** and the existing `reposcope-2.0.1.vsix`, which predate this license change.
+Licensed under the **Apache License, Version 2.0** ([LICENSE](LICENSE)).
 
 ---
 

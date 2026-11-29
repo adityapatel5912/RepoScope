@@ -41,6 +41,7 @@ interface TrackingData {
 
 interface Props {
   data: TrackingData | null;
+  repoLoaded?: boolean;
 }
 
 const TYPE_COLOR: Record<string, string> = {
@@ -61,7 +62,7 @@ const RISK_BADGE: Record<string, string> = {
   low: "text-accent-emerald bg-accent-emerald/15 border-accent-emerald/30",
 };
 
-export default function TrackingPanel({ data }: Props) {
+export default function TrackingPanel({ data, repoLoaded = true }: Props) {
   const [view, setView] = useState<"hotspots" | "timemachine" | "incidents" | "feed">("hotspots");
   const [hotspots, setHotspots] = useState<HotspotsReport | null>(null);
   const [loadingHotspots, setLoadingHotspots] = useState(false);
@@ -116,11 +117,12 @@ export default function TrackingPanel({ data }: Props) {
   };
 
   useEffect(() => {
+    if (!repoLoaded) return;
     if (view === "hotspots" && !hotspots) void fetchHotspots();
     if (view === "timemachine" && !compareResult) void runCompare("HEAD~10", "HEAD");
     if (view === "incidents" && incidents.length === 0) void fetchIncidents();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view]);
+  }, [view, repoLoaded]);
 
   const commits = data?.new_commits ?? [];
 

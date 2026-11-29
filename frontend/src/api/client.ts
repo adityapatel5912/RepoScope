@@ -56,9 +56,13 @@ export function networkErrorHint(err: unknown): string {
  * fetch with a 30s timeout. On abort, throws a friendly Error that
  * callers can show directly.
  */
-async function _fetchWithTimeout(path: string, init: RequestInit = {}): Promise<Response> {
+async function _fetchWithTimeout(
+  path: string,
+  init: RequestInit = {},
+  timeoutMs = JSON_TIMEOUT_MS,
+): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), JSON_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(path, { ...init, signal: controller.signal });
   } catch (e: unknown) {
@@ -98,7 +102,7 @@ export async function loadRepo(url: string): Promise<RepoLoadResult> {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Session-Id": SESSION_ID },
     body: JSON.stringify({ url }),
-  }));
+  }, 90_000));
   if (!isRepoLoadResult(data)) {
     throw new Error("Unexpected response from server");
   }
@@ -120,7 +124,7 @@ export async function getHealth() {
 }
 
 export async function getGraph() {
-  return _json(await _fetchWithTimeout(`${BASE}/api/repo/graph`));
+  return _json(await _fetchWithTimeout(`${BASE}/api/repo/graph`, {}, 90_000));
 }
 
 // ── Mind Map ──────────────────────────────────────────────────────────────
@@ -152,7 +156,7 @@ export async function getMindmap(params?: {
   }
   const qStr = query.toString();
   const url = `${BASE}/api/mindmap${qStr ? `?${qStr}` : ""}`;
-  return _json(await _fetchWithTimeout(url));
+  return _json(await _fetchWithTimeout(url, {}, 90_000));
 }
 
 // ── BYOK ──────────────────────────────────────────────────────────────────

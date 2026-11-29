@@ -300,7 +300,7 @@ export default function SecurityPanel({ trackingData, repo, appMode }: Props) {
       {/* ── Tracking tab (Hotspots, Time Machine, Incidents & Feed) ── */}
       {tab === "tracking" && (
         <div className="-mx-4 -my-4">
-          <TrackingPanel data={trackingData as any} />
+          <TrackingPanel data={trackingData as any} repoLoaded={Boolean(repo)} />
         </div>
       )}
 

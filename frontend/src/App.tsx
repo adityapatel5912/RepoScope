@@ -182,23 +182,28 @@ export default function App() {
     setImpactDirect([]);
     setImpactTransitive([]);
     // Eagerly fetch the graph so it renders immediately without needing a chat query
-    getGraph().then((g) => {
-      if (g?.nodes?.length) {
-        setRawNodes(g.nodes);
-        setRawEdges(g.edges ?? []);
-        // The load response does not carry graph counts — take them from the
-        // graph itself so the Repository card is not left showing "—".
-        setRepoInfo((prev) =>
-          prev
-            ? {
-                ...prev,
-                node_count: g.nodes.length,
-                edge_count: (g.edges ?? []).length,
-              }
-            : prev,
-        );
-      }
-    }).catch(() => { /* graph fetch failed — will populate on first chat query instead */ });
+    const fetchInitialGraph = (attempt = 0) => {
+      getGraph().then((g) => {
+        if (g?.nodes?.length) {
+          setRawNodes(g.nodes);
+          setRawEdges(g.edges ?? []);
+          setRepoInfo((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  node_count: g.nodes.length,
+                  edge_count: (g.edges ?? []).length,
+                }
+              : prev,
+          );
+        }
+      }).catch(() => {
+        if (attempt < 1) {
+          setTimeout(() => fetchInitialGraph(attempt + 1), 1500);
+        }
+      });
+    };
+    fetchInitialGraph();
   }, []);
 
   /**

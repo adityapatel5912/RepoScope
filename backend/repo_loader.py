@@ -7,7 +7,7 @@ import hashlib
 import logging
 import os
 
-from key_rotator import GITHUB_ROTATOR
+from key_rotator import next_guarded_github_token
 import shutil
 import stat
 import subprocess
@@ -84,7 +84,7 @@ def load_repo(url: str, user_token: str | None = None) -> dict:
 
     # Inject PAT for private repos — never log the token
     clone_url = url
-    token = user_token or GITHUB_ROTATOR.next_key()
+    token = next_guarded_github_token(user_token)
     if token and "github.com" in url:
         clone_url = url.replace("https://", f"https://{token}@")
 

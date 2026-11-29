@@ -118,31 +118,43 @@ async def synthesize(text: str, provider: dict | None = None) -> dict:
     models = _tts_models()
     last_exc: Exception | None = None
 
-    # Rotate keys on rate limits (same policy as the LLM chain)
-    for _ in range(attempts):
-        key = _openrouter_key(provider)
-        if not key:
-            raise RuntimeError("No OpenRouter key available for TTS "
-                               "(set OPENROUTER_API_KEYS or use BYOK)")
-        for model in models:
-            for strategy in strategies:
-                try:
-                    audio, fmt = await strategy(base, key, model, text)
-                    return {
-                        "audio_base64": base64.b64encode(audio).decode("ascii"),
-                        "format": fmt,
-                        "model": model,
-                        "provider": "openrouter",
-                    }
-                except RateLimit as exc:
-                    last_exc = exc
-                    break          # rotate key, restart model chain
-                except Exception as exc:  # noqa: BLE001 — try next strategy/model
-                    last_exc = exc
-                    log.info("TTS %s via %s failed: %s", model, strategy.__name__, exc)
+    from rate_limit import OWNER_LIMITER
+
+    if not byok:
+        OWNER_LIMITER.acquire("tts")
+
+    try:
+        # Rotate keys on rate limits (same policy as the LLM chain)
+        for _ in range(attempts):
+            key = _openrouter_key(provider)
+            if not key:
+                raise RuntimeError("No OpenRouter key available for TTS "
+                                   "(set OPENROUTER_API_KEYS or use BYOK)")
+            for model in models:
+                for strategy in strategies:
+                    try:
+                        audio, fmt = await strategy(base, key, model, text)
+                        return {
+                            "audio_base64": base64.b64encode(audio).decode("ascii"),
+                            "format": fmt,
+                            "model": model,
+                            "provider": "openrouter",
+                        }
+                    except RateLimit as exc:
+                        last_exc = exc
+                        break          # rotate key, restart model chain
+                    except Exception as exc:  # noqa: BLE001 — try next strategy/model
+                        last_exc = exc
+                        log.info("TTS %s via %s failed: %s", model, strategy.__name__, exc)
+                        continue
+                else:
                     continue
-            else:
-                continue
-            break  # rate-limited → rotate to the next key
+                break  # rate-limited → rotate to the next key
+    finally:
+        if not byok:
+            OWNER_LIMITER.release("tts")
+
+    if not byok and isinstance(last_exc, RateLimit):
+        OWNER_LIMITER.trigger_backoff("tts")
 
     raise RuntimeError(f"All TTS routes failed. Last error: {last_exc}")

@@ -66,7 +66,11 @@ def _resolve_graph_for_repo(local_path: str) -> dict:
 from graph_utils import build_adjacency, find_node_by_label
 from impact_analyzer import compute_blast_radius, generate_impact_narrative
 from json_utils import extract_json_object, salvage_truncated_json
-from key_rotator import OPENROUTER_ROTATOR, GROQ_ROTATOR, NVIDIA_ROTATOR, GITHUB_ROTATOR
+from key_rotator import (
+    OPENROUTER_ROTATOR, GROQ_ROTATOR, NVIDIA_ROTATOR, GITHUB_ROTATOR,
+    next_guarded_github_token,
+)
+from rate_limit import OWNER_LIMITER, OwnerQuotaExceeded, client_ip_var
 from mcp_client import query_github
 from orchestrator import build_context
 from onboarding import (
@@ -190,12 +194,33 @@ from api import register_routers  # noqa: E402
 register_routers(app)
 
 
+# ── Owner API Quota Exceeded Handler ──────────────────────────────────────
+@app.exception_handler(OwnerQuotaExceeded)
+async def owner_quota_exceeded_handler(_request: Request, exc: OwnerQuotaExceeded):
+    return Response(
+        content=json.dumps({"detail": str(exc), "bucket": exc.bucket}),
+        status_code=429,
+        media_type="application/json",
+        headers={"Retry-After": str(exc.retry_after_seconds)},
+    )
+
+
 # ── Security headers, request IDs, and access logging on every response ─────
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     req_id = str(uuid.uuid4())[:8]
     t0 = time.perf_counter()
-    response = await call_next(request)
+    fwd = request.headers.get("x-forwarded-for", "")
+    client_ip = (
+        fwd.split(",")[0].strip()
+        if fwd
+        else (request.client.host if request.client else "local")
+    )
+    ip_token = client_ip_var.set(client_ip)
+    try:
+        response = await call_next(request)
+    finally:
+        client_ip_var.reset(ip_token)
     duration_ms = (time.perf_counter() - t0) * 1000
     response.headers["X-Request-Id"] = req_id
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -521,6 +546,7 @@ async def health():
             "nvidia_keys": NVIDIA_ROTATOR.count(),
             "github_keys": GITHUB_ROTATOR.count(),
         },
+        "owner_quota": OWNER_LIMITER.snapshot(),
         "qa_mode": os.getenv("REPOSCOPE_QA") == "1",
     }
 
@@ -1115,10 +1141,8 @@ async def impact_pr(
         raise HTTPException(400, "repo_url must be a GitHub URL or owner/repo")
     owner, repo = parts[-2], parts[-1]
 
-    token = (req.github_token
-             or (get_user_token(x_session_id) if x_session_id else None)
-             or GITHUB_ROTATOR.next_key()
-             or None)
+    user_pat = req.github_token or (get_user_token(x_session_id) if x_session_id else None)
+    token = next_guarded_github_token(user_pat)
 
     try:
         # Reuse the loaded clone when it matches; otherwise clone fresh.
@@ -1305,7 +1329,7 @@ async def security_scan(
                 token = get_user_token(x_session_id) if x_session_id else None
                 info = await asyncio.to_thread(
                     load_repo, f"https://github.com/{owner}/{repo}",
-                    token or GITHUB_ROTATOR.next_key() or None,
+                    token,
                 )
                 local_path = info["local_path"]
     elif state.get("repo") and "/" in str(state["repo"]):
@@ -1333,8 +1357,8 @@ async def security_scan(
     # 2. PR patch scan (optional): breaking sig changes, bumps, added secrets
     pr_scanned: int | None = None
     if req.pr_number and owner and repo:
-        token = (get_user_token(x_session_id) if x_session_id else None) \
-            or GITHUB_ROTATOR.next_key() or None
+        user_pat = get_user_token(x_session_id) if x_session_id else None
+        token = next_guarded_github_token(user_pat)
         try:
             _meta, pr_files = await fetch_pr(owner, repo, req.pr_number, token)
             flags.extend(scan_pr_patch(pr_files))
@@ -1345,8 +1369,8 @@ async def security_scan(
     # 3. Recent commit messages: conventional BREAKING markers
     commits_scanned = 0
     if owner and repo:
-        token = (get_user_token(x_session_id) if x_session_id else None) \
-            or GITHUB_ROTATOR.next_key() or None
+        user_pat = get_user_token(x_session_id) if x_session_id else None
+        token = next_guarded_github_token(user_pat)
         try:
             gh = await query_github(owner, repo, None, token)
             for c in (gh.get("commits") or [])[:20]:

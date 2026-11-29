@@ -4,11 +4,13 @@ import { clsx } from "clsx";
 import type { RepoLoader } from "../hooks/useRepoLoader";
 import LoadingStepper from "./LoadingStepper";
 import {
+  getCloudQuotaStatus,
   getHybridPreference,
   setHybridPreference,
   probeChromeNano,
   isFirebaseHybridConfigured,
   HYBRID_CHANGE_EVENT,
+  type CloudQuotaStatus,
   type HybridPreference,
   type NanoAvailability,
 } from "../api/firebaseHybridAI";
@@ -67,15 +69,18 @@ export default function TopBar({
   const hybridEnabled = isFirebaseHybridConfigured();
   const [hybridPref, setHybridPref] = useState<HybridPreference>(() => getHybridPreference());
   const [nanoStatus, setNanoStatus] = useState<NanoAvailability>("unsupported");
+  const [cloudQuota, setCloudQuota] = useState<CloudQuotaStatus>(() => getCloudQuotaStatus());
 
   useEffect(() => {
     if (!hybridEnabled) return;
     let alive = true;
+    setCloudQuota(getCloudQuotaStatus());
     void probeChromeNano().then((s) => {
       if (alive) setNanoStatus(s);
     });
     const onHybridChange = () => {
       setHybridPref(getHybridPreference());
+      setCloudQuota(getCloudQuotaStatus());
       void probeChromeNano().then((s) => {
         if (alive) setNanoStatus(s);
       });
@@ -346,7 +351,7 @@ export default function TopBar({
             data-testid="hybrid-ai-pill"
             data-nano-status={nanoStatus}
             className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-lg border-[1.5px] border-border-subtle bg-bg-panel-alt text-[11px] font-medium shrink-0"
-            title={`Firebase AI Logic Hybrid Inference — Chrome Gemini Nano: ${nanoStatus}`}
+            title={`Firebase AI Logic Hybrid Inference — Chrome Gemini Nano: ${nanoStatus}. Cloud quota remaining: ${cloudQuota.hourlyRemaining}/${cloudQuota.hourlyLimit} hr, ${cloudQuota.dailyRemaining}/${cloudQuota.dailyLimit} day.`}
           >
             {nanoStatus === "available" ? (
               <Cpu size={12} className="text-accent-emerald shrink-0" />
@@ -354,7 +359,11 @@ export default function TopBar({
               <Cloud size={12} className="text-accent-cyan shrink-0" />
             )}
             <span className="hidden lg:inline font-mono text-[10px] font-semibold text-text-primary whitespace-nowrap">
-              {nanoStatus === "available" ? "Nano Ready" : "Hybrid Cloud"}
+              {nanoStatus === "available" && hybridPref !== "cloud"
+                ? "Nano Ready"
+                : !cloudQuota.enabled
+                ? "Cloud Paused"
+                : `Cloud ${cloudQuota.hourlyRemaining}/${cloudQuota.hourlyLimit}`}
             </span>
             <select
               aria-label="Hybrid AI Inference Mode"

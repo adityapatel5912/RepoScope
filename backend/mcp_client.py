@@ -11,7 +11,7 @@ import json
 import logging
 import os
 
-from key_rotator import GITHUB_ROTATOR
+from key_rotator import next_guarded_github_token
 import subprocess
 
 import httpx
@@ -50,7 +50,7 @@ async def query_github(
 ) -> dict:
     """Fetch commits, pulls, issues, and releases from GitHub."""
     # Prefer the user's BYOK token, fall back to env GITHUB_PAT
-    token = user_token or GITHUB_ROTATOR.next_key()
+    token = next_guarded_github_token(user_token)
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     base = f"https://api.github.com/repos/{owner}/{repo}"
 

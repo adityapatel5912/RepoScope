@@ -134,6 +134,9 @@ def ask_llm(
         return resp.choices[0].message.content or ""
 
     # Fallback to server rotator chain (Groq -> OpenRouter -> NVIDIA NIM)
+    from rate_limit import OWNER_LIMITER
+
+    OWNER_LIMITER.acquire("llm")
     messages = [
         {"role": "system", "content": system_prompt},
         {
@@ -143,28 +146,37 @@ def ask_llm(
     ]
 
     last_exc: Exception | None = None
-    for rotator, make_client, model, name in _get_providers():
-        for _ in range(max(rotator.count(), 1)):
-            key = rotator.next_key()
-            if not key:
-                break  # provider has no keys configured
-            try:
-                client = make_client(key)
-                r = client.chat.completions.create(
-                    model=model,
-                    messages=messages,
-                    temperature=0.3,
-                    max_tokens=1024,
-                )
-                content = r.choices[0].message.content
-                if content and content.strip():
-                    return content
-                last_exc = RuntimeError("empty response content from provider")
-                continue
-            except Exception as exc:
-                last_exc = exc
-                if is_rate_limit_error(exc) or _is_eol_error(exc):
+    saw_rate_limit = False
+    try:
+        for rotator, make_client, model, name in _get_providers():
+            for _ in range(max(rotator.count(), 1)):
+                key = rotator.next_key()
+                if not key:
+                    break  # provider has no keys configured
+                try:
+                    client = make_client(key)
+                    r = client.chat.completions.create(
+                        model=model,
+                        messages=messages,
+                        temperature=0.3,
+                        max_tokens=1024,
+                    )
+                    content = r.choices[0].message.content
+                    if content and content.strip():
+                        return content
+                    last_exc = RuntimeError("empty response content from provider")
                     continue
-                break
+                except Exception as exc:
+                    last_exc = exc
+                    if is_rate_limit_error(exc) or _is_eol_error(exc):
+                        if is_rate_limit_error(exc):
+                            saw_rate_limit = True
+                        continue
+                    break
+    finally:
+        OWNER_LIMITER.release("llm")
+
+    if saw_rate_limit and last_exc is not None and is_rate_limit_error(last_exc):
+        OWNER_LIMITER.trigger_backoff("llm")
 
     raise RuntimeError(f"All LLM providers failed. Last error: {last_exc}")

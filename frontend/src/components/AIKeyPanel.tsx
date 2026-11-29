@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { Cpu, CheckCircle2, AlertCircle, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "./Toasts";
 import {
+  getCloudQuotaStatus,
   isFirebaseHybridConfigured,
   getStoredAiRoute,
   setStoredAiRoute,
   probeChromeNano,
   HYBRID_CHANGE_EVENT,
+  type CloudQuotaStatus,
   type NanoAvailability,
 } from "../api/firebaseHybridAI";
 
@@ -73,13 +75,16 @@ export default function AIKeyPanel() {
     () => getStoredAiRoute() ?? (hybridAvailable && !sessionStorage.getItem("rs-ai-key") ? "hybrid" : "backend")
   );
   const [nanoStatus, setNanoStatus] = useState<NanoAvailability>("unsupported");
+  const [cloudQuota, setCloudQuota] = useState<CloudQuotaStatus>(() => getCloudQuotaStatus());
 
   useEffect(() => {
     if (!hybridAvailable) return;
+    setCloudQuota(getCloudQuotaStatus());
     void probeChromeNano().then(setNanoStatus);
     const onChange = () => {
       const explicit = getStoredAiRoute();
       if (explicit) setAiRoute(explicit);
+      setCloudQuota(getCloudQuotaStatus());
       void probeChromeNano().then(setNanoStatus);
     };
     window.addEventListener(HYBRID_CHANGE_EVENT, onChange);
@@ -269,6 +274,21 @@ export default function AIKeyPanel() {
             >
               Server / BYOK Key
             </button>
+          </div>
+          <div
+            data-testid="cloud-quota-status"
+            className="text-[10px] font-mono text-text-muted flex items-center justify-between"
+          >
+            <span>
+              {nanoStatus === "available"
+                ? "On-device Nano: unlimited (0 B)"
+                : "Cloud fallback quota:"}
+            </span>
+            <span>
+              {cloudQuota.enabled
+                ? `${cloudQuota.hourlyRemaining}/${cloudQuota.hourlyLimit} hr · ${cloudQuota.dailyRemaining}/${cloudQuota.dailyLimit} day`
+                : "Cloud paused"}
+            </span>
           </div>
         </div>
       )}

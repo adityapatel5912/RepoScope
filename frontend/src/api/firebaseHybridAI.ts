@@ -50,6 +50,56 @@ export const HYBRID_CHANGE_EVENT = "reposcope:hybrid-config-changed";
 
 const HYBRID_MODE_STORAGE_KEY = "rs-hybrid-mode";
 const AI_ROUTE_STORAGE_KEY = "rs-ai-route";
+const CLOUD_QUOTA_STORAGE_KEY = "rs-hybrid-cloud-quota-v1";
+
+const DEFAULT_CLOUD_COOLDOWN_MS = 5_000;
+const DEFAULT_CLOUD_HOURLY_LIMIT = 12;
+const DEFAULT_CLOUD_DAILY_LIMIT = 30;
+const RATE_LIMIT_BACKOFF_MS = 60_000;
+const ONE_HOUR_MS = 3_600_000;
+const ONE_DAY_MS = 86_400_000;
+
+export interface CloudQuotaConfig {
+  modelName: string;
+  enabled: boolean;
+  cooldownMs: number;
+  hourlyLimit: number;
+  dailyLimit: number;
+}
+
+export interface CloudQuotaStatus {
+  enabled: boolean;
+  cooldownMs: number;
+  cooldownRemainingMs: number;
+  hourlyUsed: number;
+  hourlyLimit: number;
+  hourlyRemaining: number;
+  dailyUsed: number;
+  dailyLimit: number;
+  dailyRemaining: number;
+  blockedUntil: number;
+  inFlight: boolean;
+}
+
+export type CloudLimitReason =
+  | "disabled"
+  | "in_flight"
+  | "cooldown"
+  | "hourly_limit"
+  | "daily_limit"
+  | "rate_limited";
+
+export class HybridCloudLimitError extends Error {
+  readonly reason: CloudLimitReason;
+  readonly retryAfterMs: number;
+
+  constructor(message: string, reason: CloudLimitReason, retryAfterMs = 0) {
+    super(message);
+    this.name = "HybridCloudLimitError";
+    this.reason = reason;
+    this.retryAfterMs = retryAfterMs;
+  }
+}
 
 declare global {
   interface Window {
@@ -81,7 +131,177 @@ export function isFirebaseHybridConfigured(): boolean {
 
 let cachedApp: FirebaseApp | null = null;
 let appCheckInitialized = false;
-let cachedCloudModel: string | null = null;
+let cachedCloudConfig: CloudQuotaConfig | null = null;
+let cloudRequestInFlight = false;
+
+interface PersistedQuotaState {
+  timestamps: number[];
+  lastRequestAt: number;
+  blockedUntil: number;
+}
+
+function getDefaultCloudConfig(): CloudQuotaConfig {
+  return {
+    modelName:
+      import.meta.env.VITE_FIREBASE_HYBRID_CLOUD_MODEL || "gemini-3.5-flash-lite",
+    enabled: true,
+    cooldownMs: DEFAULT_CLOUD_COOLDOWN_MS,
+    hourlyLimit: DEFAULT_CLOUD_HOURLY_LIMIT,
+    dailyLimit: DEFAULT_CLOUD_DAILY_LIMIT,
+  };
+}
+
+function parseRcBool(raw: string, fallback: boolean): boolean {
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === "false" || normalized === "0" || normalized === "off") return false;
+  if (normalized === "true" || normalized === "1" || normalized === "on") return true;
+  return fallback;
+}
+
+function parseRcNonNegInt(raw: string, fallback: number): number {
+  const n = Number(raw.trim());
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
+}
+
+function readQuotaState(now = Date.now()): PersistedQuotaState {
+  try {
+    const raw = localStorage.getItem(CLOUD_QUOTA_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PersistedQuotaState>;
+      const timestamps = Array.isArray(parsed.timestamps)
+        ? parsed.timestamps.filter(
+            (t): t is number => typeof t === "number" && Number.isFinite(t) && now - t < ONE_DAY_MS
+          )
+        : [];
+      const lastRequestAt =
+        typeof parsed.lastRequestAt === "number" && Number.isFinite(parsed.lastRequestAt)
+          ? parsed.lastRequestAt
+          : timestamps.length > 0
+          ? timestamps[timestamps.length - 1]
+          : 0;
+      const blockedUntil =
+        typeof parsed.blockedUntil === "number" && parsed.blockedUntil > now
+          ? parsed.blockedUntil
+          : 0;
+      return { timestamps, lastRequestAt, blockedUntil };
+    }
+  } catch {
+    /* ignore storage failures */
+  }
+  return { timestamps: [], lastRequestAt: 0, blockedUntil: 0 };
+}
+
+function writeQuotaState(state: PersistedQuotaState): void {
+  try {
+    localStorage.setItem(CLOUD_QUOTA_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    /* ignore storage failures */
+  }
+}
+
+function emitHybridChange(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(HYBRID_CHANGE_EVENT, { detail: { quotaUpdated: true } }));
+  }
+}
+
+function isCloudRateLimitError(err: unknown): boolean {
+  const msg =
+    err instanceof Error ? `${err.name} ${err.message}` : String(err ?? "");
+  return /429|resource[_ ]exhausted|quota|too many requests|rate[_ ]?limit/i.test(
+    msg
+  );
+}
+
+export function getCloudQuotaStatus(now = Date.now()): CloudQuotaStatus {
+  const cfg = cachedCloudConfig ?? getDefaultCloudConfig();
+  const state = readQuotaState(now);
+  const hourlyUsed = state.timestamps.filter((t) => now - t < ONE_HOUR_MS).length;
+  const dailyUsed = state.timestamps.length;
+  const cooldownSinceLast =
+    state.lastRequestAt > 0
+      ? Math.max(0, cfg.cooldownMs - (now - state.lastRequestAt))
+      : 0;
+  const backoffRemaining =
+    state.blockedUntil > now ? state.blockedUntil - now : 0;
+
+  return {
+    enabled: cfg.enabled,
+    cooldownMs: cfg.cooldownMs,
+    cooldownRemainingMs: Math.max(cooldownSinceLast, backoffRemaining),
+    hourlyUsed,
+    hourlyLimit: cfg.hourlyLimit,
+    hourlyRemaining: Math.max(0, cfg.hourlyLimit - hourlyUsed),
+    dailyUsed,
+    dailyLimit: cfg.dailyLimit,
+    dailyRemaining: Math.max(0, cfg.dailyLimit - dailyUsed),
+    blockedUntil: state.blockedUntil,
+    inFlight: cloudRequestInFlight,
+  };
+}
+
+function enforceCloudQuota(cfg: CloudQuotaConfig, now = Date.now()): void {
+  if (!cfg.enabled) {
+    throw new HybridCloudLimitError(
+      "Shared Cloud Gemini fallback is temporarily disabled. Enable Chrome Gemini Nano for unlimited 0 B local inference or add your own free Groq/OpenRouter key in AI Settings.",
+      "disabled"
+    );
+  }
+  if (cloudRequestInFlight) {
+    throw new HybridCloudLimitError(
+      "A Cloud Gemini request is already in flight. Wait for it to finish, or enable Chrome Gemini Nano for unlimited local inference.",
+      "in_flight",
+      cfg.cooldownMs
+    );
+  }
+  const status = getCloudQuotaStatus(now);
+  if (status.blockedUntil > now) {
+    const secs = Math.max(1, Math.ceil((status.blockedUntil - now) / 1000));
+    throw new HybridCloudLimitError(
+      `Cloud Gemini quota backoff active (${secs}s remaining). Enable Chrome Gemini Nano (unlimited, 0 B uploaded) or add your own free Groq/OpenRouter key in AI Settings.`,
+      "rate_limited",
+      status.blockedUntil - now
+    );
+  }
+  if (status.cooldownRemainingMs > 0) {
+    const secs = Math.max(1, Math.ceil(status.cooldownRemainingMs / 1000));
+    throw new HybridCloudLimitError(
+      `Please wait ${secs}s before the next Cloud Gemini request, or switch to Chrome Gemini Nano for unlimited 0 B local inference.`,
+      "cooldown",
+      status.cooldownRemainingMs
+    );
+  }
+  if (status.hourlyRemaining <= 0) {
+    throw new HybridCloudLimitError(
+      `Hourly Cloud Gemini demo cap reached (${cfg.hourlyLimit}/hr). Enable Chrome Gemini Nano for unlimited local Q&A or add a free Groq/OpenRouter key in AI Settings.`,
+      "hourly_limit",
+      ONE_HOUR_MS
+    );
+  }
+  if (status.dailyRemaining <= 0) {
+    throw new HybridCloudLimitError(
+      `Daily Cloud Gemini demo cap reached (${cfg.dailyLimit}/day). Enable Chrome Gemini Nano for unlimited local Q&A or add a free Groq/OpenRouter key in AI Settings.`,
+      "daily_limit",
+      ONE_DAY_MS
+    );
+  }
+}
+
+function recordCloudRequest(now = Date.now()): void {
+  const state = readQuotaState(now);
+  state.timestamps.push(now);
+  state.lastRequestAt = now;
+  writeQuotaState(state);
+  emitHybridChange();
+}
+
+function triggerCloudBackoff(durationMs = RATE_LIMIT_BACKOFF_MS, now = Date.now()): void {
+  const state = readQuotaState(now);
+  state.blockedUntil = Math.max(state.blockedUntil, now + durationMs);
+  state.lastRequestAt = now;
+  writeQuotaState(state);
+  emitHybridChange();
+}
 
 function ensureFirebaseApp(): FirebaseApp {
   if (!isFirebaseHybridConfigured()) {
@@ -124,27 +344,52 @@ function ensureFirebaseApp(): FirebaseApp {
   return cachedApp;
 }
 
-export async function getActiveCloudModel(): Promise<string> {
-  if (cachedCloudModel) return cachedCloudModel;
-  const fallback =
-    import.meta.env.VITE_FIREBASE_HYBRID_CLOUD_MODEL || "gemini-3.5-flash-lite";
+export async function getCloudQuotaConfig(): Promise<CloudQuotaConfig> {
+  if (cachedCloudConfig) return cachedCloudConfig;
+  const defaults = getDefaultCloudConfig();
   try {
     const app = ensureFirebaseApp();
     const rc = getRemoteConfig(app);
     rc.settings.minimumFetchIntervalMillis = 3_600_000;
-    rc.defaultConfig = { hybrid_cloud_model: fallback };
+    rc.defaultConfig = {
+      hybrid_cloud_model: defaults.modelName,
+      hybrid_cloud_enabled: String(defaults.enabled),
+      hybrid_cloud_cooldown_ms: String(defaults.cooldownMs),
+      hybrid_cloud_hourly_limit: String(defaults.hourlyLimit),
+      hybrid_cloud_daily_limit: String(defaults.dailyLimit),
+    };
     await Promise.race([
       fetchAndActivate(rc),
       new Promise<void>((resolve) => setTimeout(resolve, 1500)),
     ]);
-    const remoteModel = getString(rc, "hybrid_cloud_model").trim();
-    const resolved = remoteModel || fallback;
-    cachedCloudModel = resolved;
+    const resolved: CloudQuotaConfig = {
+      modelName: getString(rc, "hybrid_cloud_model").trim() || defaults.modelName,
+      enabled: parseRcBool(getString(rc, "hybrid_cloud_enabled"), defaults.enabled),
+      cooldownMs: parseRcNonNegInt(
+        getString(rc, "hybrid_cloud_cooldown_ms"),
+        defaults.cooldownMs
+      ),
+      hourlyLimit: parseRcNonNegInt(
+        getString(rc, "hybrid_cloud_hourly_limit"),
+        defaults.hourlyLimit
+      ),
+      dailyLimit: parseRcNonNegInt(
+        getString(rc, "hybrid_cloud_daily_limit"),
+        defaults.dailyLimit
+      ),
+    };
+    cachedCloudConfig = resolved;
+    emitHybridChange();
     return resolved;
   } catch {
-    cachedCloudModel = fallback;
-    return fallback;
+    cachedCloudConfig = defaults;
+    return defaults;
   }
+}
+
+export async function getActiveCloudModel(): Promise<string> {
+  const cfg = await getCloudQuotaConfig();
+  return cfg.modelName;
 }
 
 export async function probeChromeNano(): Promise<NanoAvailability> {
@@ -289,7 +534,6 @@ export async function runHybridPrompt(
   const pref = handlers.preference ?? getHybridPreference();
   const modeRequested = toInferenceMode(pref);
   const nanoStatus = await probeChromeNano();
-  const cloudModelName = await getActiveCloudModel();
   const compressedTokens =
     compressionStats?.compressedTokens ?? estimateTokens(prompt);
   const rawRepoTokens =
@@ -300,54 +544,93 @@ export async function runHybridPrompt(
       ? Number((((rawRepoTokens - compressedTokens) / rawRepoTokens) * 100).toFixed(1))
       : 0);
 
-  const app = ensureFirebaseApp();
-  const ai = getAI(app, { backend: new GoogleAIBackend() });
-  const model = getGenerativeModel(ai, {
-    mode: modeRequested,
-    onDeviceParams: {
-      createOptions: {
-        expectedOutputs: [{ type: "text", languages: ["en"] }],
-      },
-    },
-    inCloudParams: {
-      model: cloudModelName,
-    },
-  });
+  // Chrome Gemini Nano stays completely unlimited (0 B uploaded); only Cloud
+  // GoogleAIBackend requests are protected by Remote Config + localStorage quotas.
+  const willAttemptCloud =
+    pref === "cloud" || (pref === "auto" && nanoStatus !== "available");
+  const cloudConfig = willAttemptCloud
+    ? await getCloudQuotaConfig()
+    : cachedCloudConfig ?? getDefaultCloudConfig();
+  const cloudModelName = cloudConfig.modelName;
 
-  const streamResult = await model.generateContentStream(
-    prompt,
-    handlers.signal ? { signal: handlers.signal } : undefined
-  );
+  if (willAttemptCloud) {
+    enforceCloudQuota(cloudConfig);
+    cloudRequestInFlight = true;
+    recordCloudRequest();
+  }
 
   let fullText = "";
   let observedSource: InferenceSource | undefined;
 
-  for await (const chunk of streamResult.stream) {
-    if (chunk.inferenceSource) {
-      observedSource = chunk.inferenceSource;
-    }
-    const piece = chunk.text();
-    if (piece) {
-      fullText += piece;
-      handlers.onToken?.(piece);
-    }
-  }
-
   try {
-    const finalResp = await streamResult.response;
-    if (finalResp.inferenceSource) {
-      observedSource = finalResp.inferenceSource;
+    const app = ensureFirebaseApp();
+    const ai = getAI(app, { backend: new GoogleAIBackend() });
+    const model = getGenerativeModel(ai, {
+      mode: modeRequested,
+      onDeviceParams: {
+        createOptions: {
+          expectedOutputs: [{ type: "text", languages: ["en"] }],
+        },
+      },
+      inCloudParams: {
+        model: cloudModelName,
+      },
+    });
+
+    const streamResult = await model.generateContentStream(
+      prompt,
+      handlers.signal ? { signal: handlers.signal } : undefined
+    );
+
+    for await (const chunk of streamResult.stream) {
+      if (chunk.inferenceSource) {
+        observedSource = chunk.inferenceSource;
+      }
+      const piece = chunk.text();
+      if (piece) {
+        fullText += piece;
+        handlers.onToken?.(piece);
+      }
     }
-    if (!fullText) {
-      fullText = finalResp.text();
-      if (fullText) handlers.onToken?.(fullText);
+
+    try {
+      const finalResp = await streamResult.response;
+      if (finalResp.inferenceSource) {
+        observedSource = finalResp.inferenceSource;
+      }
+      if (!fullText) {
+        fullText = finalResp.text();
+        if (fullText) handlers.onToken?.(fullText);
+      }
+    } catch {
+      /* final response check is best-effort after stream completes */
     }
-  } catch {
-    /* final response check is best-effort after stream completes */
+  } catch (err) {
+    if (err instanceof HybridCloudLimitError) {
+      throw err;
+    }
+    if (isCloudRateLimitError(err)) {
+      triggerCloudBackoff(RATE_LIMIT_BACKOFF_MS);
+      throw new HybridCloudLimitError(
+        "Cloud Gemini API returned 429 / quota exhausted. Pausing Cloud fallback for 60s — enable Chrome Gemini Nano (unlimited, 0 B uploaded) or add your own free Groq/OpenRouter key in AI Settings.",
+        "rate_limited",
+        RATE_LIMIT_BACKOFF_MS
+      );
+    }
+    throw err;
+  } finally {
+    if (willAttemptCloud) {
+      cloudRequestInFlight = false;
+      emitHybridChange();
+    }
   }
 
   const latencyMs = Math.round(performance.now() - started);
   const ranOnDevice = observedSource === InferenceSource.ON_DEVICE;
+  if (!willAttemptCloud && !ranOnDevice) {
+    // Unexpected SDK capability escalation still count against daily/hourly cap
+    recordCloudRequest();
+  }
   const routeUsed: HybridTelemetry["routeUsed"] = ranOnDevice
     ? "on-device"
     : modeRequested === InferenceMode.ONLY_IN_CLOUD

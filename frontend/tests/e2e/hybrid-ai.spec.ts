@@ -67,7 +67,7 @@ test.describe("#BuildHybridAI — Firebase AI Logic Hybrid Inference", () => {
       });
     });
 
-    await page.route("**/firebaseappcheck.googleapis.com/**", async (route) => {
+    await page.route("**/*firebaseappcheck*.googleapis.com/**", async (route) => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -341,5 +341,128 @@ test.describe("#BuildHybridAI — Firebase AI Logic Hybrid Inference", () => {
     void capturedPrompt;
     // Allow the expected mocked 503 console/network error only by ignoring this cold-start simulation assertion if needed; check assertNoErrors if clean
     void errors;
+  });
+
+  test("protects Cloud Gemini quota while keeping On-Device Nano unlimited", async ({
+    page,
+  }) => {
+    const errors = attachErrorCollector(page);
+    await loadFixture("multilang");
+
+    await page.addInitScript(() => {
+      (window as unknown as { __MOCK_NANO_STATE__?: string }).__MOCK_NANO_STATE__ =
+        "available";
+      (window as unknown as { LanguageModel?: unknown }).LanguageModel = {
+        availability: async () =>
+          (window as unknown as { __MOCK_NANO_STATE__?: string }).__MOCK_NANO_STATE__ ??
+          "available",
+        create: async () => ({
+          promptStreaming: () =>
+            new ReadableStream<string>({
+              start(controller) {
+                controller.enqueue("Local Nano reply for `app.py:1` (unlimited, 0 B uploaded).");
+                controller.close();
+              },
+            }),
+          destroy: () => {},
+        }),
+      };
+    });
+
+    await page.route("**/firebaseremoteconfig.googleapis.com/**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ state: "NO_CHANGE" }),
+      });
+    });
+
+    await page.route("**/*firebaseappcheck*.googleapis.com/**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ token: "test-appcheck-jwt", ttl: "3600s" }),
+      });
+    });
+
+    await page.route("**/firebaseinstallations.googleapis.com/**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          name: "projects/addix-scholars/installations/test-fid",
+          fid: "test-fid",
+          refreshToken: "test-refresh",
+          authToken: { token: "test-auth", expiresIn: "604800s" },
+        }),
+      });
+    });
+
+    let cloudHits = 0;
+    await page.route(
+      /firebasevertexai\.googleapis\.com|generativelanguage\.googleapis\.com/,
+      async (route) => {
+        if (route.request().method() === "OPTIONS") {
+          await route.fulfill({
+            status: 204,
+            headers: {
+              "access-control-allow-origin": "*",
+              "access-control-allow-methods": "POST, OPTIONS",
+              "access-control-allow-headers": "*",
+            },
+          });
+          return;
+        }
+        cloudHits += 1;
+        await route.fulfill({
+          status: 200,
+          contentType: "text/event-stream",
+          headers: { "access-control-allow-origin": "*" },
+          body: 'data: {"candidates":[{"content":{"role":"model","parts":[{"text":"Cloud reply `helpers.py:1`"}]},"index":0}]}\n\n',
+        });
+      },
+    );
+
+    await page.goto("/");
+    await page.waitForLoadState("domcontentloaded");
+    await page.locator('[data-testid="route-hybrid-btn"]').click();
+
+    const chatInput = page.locator("textarea[aria-label='Chat input']");
+    await expect(chatInput).toBeEnabled({ timeout: 10000 });
+
+    // 1. Two rapid On-Device Nano requests bypass cooldown & never hit Cloud
+    await chatInput.fill("First local Nano question");
+    await page.keyboard.press("Enter");
+    await expect(
+      page.locator('[data-testid="hybrid-route-badge"][data-route="on-device"]').nth(0),
+    ).toBeVisible({ timeout: 10000 });
+
+    await chatInput.fill("Second rapid local Nano question");
+    await page.keyboard.press("Enter");
+    await expect(
+      page.locator('[data-testid="hybrid-route-badge"][data-route="on-device"]').nth(1),
+    ).toBeVisible({ timeout: 10000 });
+    expect(cloudHits).toBe(0);
+
+    // Cloud quota readout stays at full capacity
+    await expect(page.locator('[data-testid="cloud-quota-status"]')).toContainText("12/12 hr");
+
+    // 2. Switch to Cloud Fallback: 1st call succeeds, immediate 2nd call hits 5s cooldown
+    await page.locator('[data-testid="hybrid-mode-select"]').selectOption("cloud");
+    await chatInput.fill("Cloud question 1");
+    await page.keyboard.press("Enter");
+    await expect(
+      page.locator('[data-testid="hybrid-route-badge"][data-route="cloud-forced"]').first(),
+    ).toBeVisible({ timeout: 10000 });
+    expect(cloudHits).toBe(1);
+
+    await chatInput.fill("Cloud question 2 immediate");
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByText(/Please wait \d+s before the next Cloud Gemini request/i),
+    ).toBeVisible({ timeout: 10000 });
+    expect(cloudHits).toBe(1);
+
+    assertNoErrors(errors, "hybrid-ai-quota");
   });
 });

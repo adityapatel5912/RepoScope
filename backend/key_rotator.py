@@ -58,6 +58,18 @@ NVIDIA_ROTATOR = KeyRotator("nvidia", "NVIDIA_API_KEYS", "NVIDIA_API_KEY")
 GITHUB_ROTATOR = KeyRotator("github", "GITHUB_TOKENS", "GITHUB_PAT", "GITHUB_TOKEN")
 
 
+def next_guarded_github_token(user_token: str | None = None) -> str | None:
+    """Return user_token untouched, or consume an owner quota slot for server PATs."""
+    if user_token:
+        return user_token
+    if GITHUB_ROTATOR.count() == 0:
+        return None
+    from rate_limit import OWNER_LIMITER
+
+    OWNER_LIMITER.acquire("github")
+    return GITHUB_ROTATOR.next_key() or None
+
+
 def is_rate_limit_error(exc: Exception) -> bool:
     """True when an exception looks like an HTTP 429 / rate-limit hit."""
     s = str(exc).lower()

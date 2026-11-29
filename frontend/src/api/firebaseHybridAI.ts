@@ -826,10 +826,14 @@ export async function streamHybridRepoChat(
   let rawRepoTokens = 0;
   let reductionPct = 0;
 
+  const prefNow = handlers.preference ?? getHybridPreference();
+  const mapTokenBudget = prefNow === "cloud" ? 3500 : 1600;
+  const maxMapChars = prefNow === "cloud" ? 14_000 : 6_400;
+
   const applyMap = (map: RepoMapResponse) => {
     handlers.onCompressionReady?.(map);
     if (map.available && map.text) {
-      mapText = map.text.slice(0, 14_000);
+      mapText = map.text.slice(0, maxMapChars);
       compressedTokens = map.tokens;
       rawRepoTokens = map.full_context_tokens || map.baseline?.tokens || map.tokens;
       reductionPct = map.reduction_pct || 0;
@@ -841,7 +845,7 @@ export async function streamHybridRepoChat(
   let loadedFromServer = false;
   if (!handlers.previewName) {
     try {
-      const serverMap = await getRepoMap(3500);
+      const serverMap = await getRepoMap(mapTokenBudget);
       loadedFromServer = applyMap(serverMap);
     } catch {
       /* backend offline / cold start — fall back to client graph map */
@@ -849,7 +853,11 @@ export async function streamHybridRepoChat(
   }
 
   if (!loadedFromServer) {
-    const clientMap = buildLocalGraphRepoMap(handlers.rawNodes, handlers.rawEdges);
+    const clientMap = buildLocalGraphRepoMap(
+      handlers.rawNodes,
+      handlers.rawEdges,
+      maxMapChars
+    );
     if (clientMap) {
       applyMap(clientMap);
     }
@@ -858,7 +866,7 @@ export async function streamHybridRepoChat(
   const prompt = [
     `You are RepoScope, an architectural code assistant analyzing repository "${repo || "local"}".`,
     `Mode: ${mode}.`,
-    "Use ONLY the PageRank-compressed AST repository map below. Cite exact file paths in backticks like `path/to/file.py:line`.",
+    "Use ONLY real file paths and symbols present in the compressed AST map below (never output generic placeholder paths). Wrap every cited file and line range in backticks with a concrete line number from the map (exactFile:line).",
     "",
     `--- COMPRESSED REPO MAP (${compressedTokens} tokens vs ${rawRepoTokens} raw tokens; ${reductionPct}% reduction) ---`,
     mapText,

@@ -62,8 +62,8 @@ const EXAMPLE_PROMPTS = [
   "How is testing set up?",
 ];
 
-// `path/to/file.ts:42` → citation chip (suppressed inside table cells)
-const CITATION_RE = /^[\w./@-]+\.[A-Za-z0-9]+(:\d+)?$/;
+// `path/to/file.ts:42` or `path/to/file.ts:10-25` → citation chip (suppressed inside table cells)
+const CITATION_RE = /^[\w./@-]+\.[A-Za-z0-9]+(:\d+(-\d+)?)?$/;
 const InTableContext = createContext(false);
 const PreContext = createContext(false);
 const CitationsContext = createContext<{
@@ -89,14 +89,16 @@ function InlineCode({ className, children, ...props }: React.HTMLAttributes<HTML
       return <CitationPill citation={match} onCitationClick={onCitationClick} />;
     }
     const parts = text.split(":");
-    const lineNum = parts[1] ? parseInt(parts[1], 10) : null;
+    const [startRaw, endRaw] = (parts[1] ?? "").split("-");
+    const lineNum = startRaw ? parseInt(startRaw, 10) : null;
+    const endLineNum = endRaw ? parseInt(endRaw, 10) : null;
     return (
       <CitationPill
         citation={{
           raw: text,
           path: parts[0],
-          start_line: isNaN(Number(lineNum)) ? null : lineNum,
-          end_line: null,
+          start_line: Number.isFinite(lineNum) ? lineNum : null,
+          end_line: Number.isFinite(endLineNum) ? endLineNum : null,
           symbol: null,
           node_id: null,
           verified: false,
@@ -619,7 +621,7 @@ export default function ChatPanel({
                   <div className="
                     px-4 py-3 bg-bg-panel-alt
                     border-[1.5px] border-border-subtle shadow-sm rounded-lg
-                    break-words overflow-hidden
+                    break-words
                   ">
                     {m.text ? (
                       <div className="md-body">

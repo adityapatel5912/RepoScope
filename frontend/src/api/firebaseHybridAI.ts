@@ -485,18 +485,20 @@ function estimateTokens(text: string): number {
 }
 
 async function collectCitationsFromReply(reply: string): Promise<CitationItem[]> {
-  const matches = reply.match(/[\w./@-]+\.[A-Za-z0-9]+(?::\d+)?/g) ?? [];
+  const matches = reply.match(/[\w./@-]+\.[A-Za-z0-9]+(?::\d+(?:-\d+)?)?/g) ?? [];
   const unique = Array.from(new Set(matches)).slice(0, 6);
   const items: CitationItem[] = [];
   await Promise.all(
     unique.map(async (raw) => {
-      const [filePath, lineStr] = raw.split(":");
-      const lineNum = lineStr ? parseInt(lineStr, 10) : undefined;
+      const [filePath, rangeStr] = raw.split(":");
+      const [startStr, endStr] = (rangeStr ?? "").split("-");
+      const lineNum = startStr ? parseInt(startStr, 10) : undefined;
+      const endLineNum = endStr ? parseInt(endStr, 10) : undefined;
       try {
         const verified = await verifyCitation(
           filePath,
           Number.isFinite(lineNum) ? lineNum : undefined,
-          undefined,
+          Number.isFinite(endLineNum) ? endLineNum : undefined,
           raw
         );
         items.push(verified);

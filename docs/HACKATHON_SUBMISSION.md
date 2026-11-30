@@ -4,9 +4,9 @@
 
 ![RepoScope Banner](../RepoScope%20Banner.png)
 
-**Demo Video:** [Watch on YouTube](https://youtu.be/JLfJNt1TncI?si=1HV2QjeyyUJVbmc7) · **Live App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app)
+**Demo Video:** [Watch on YouTube](https://youtu.be/zsLlan2SLMs?si=Esbc16LEIPBTud7L) · **Live App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app)
 
-[![Watch RepoScope Demo on YouTube](../Thumbnail.png)](https://youtu.be/JLfJNt1TncI?si=1HV2QjeyyUJVbmc7)
+[![Watch RepoScope Demo on YouTube](../Thumbnail.png)](https://youtu.be/zsLlan2SLMs?si=Esbc16LEIPBTud7L)
 
 ## Inspiration
 

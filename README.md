@@ -16,9 +16,9 @@
 
 ## Watch the `#BuildHybridAI 2026` Demo Video
 
-[![Watch RepoScope Demo on YouTube](Thumbnail.png)](https://youtu.be/JLfJNt1TncI?si=1HV2QjeyyUJVbmc7)
+[![Watch RepoScope Demo on YouTube](Thumbnail.png)](https://youtu.be/zsLlan2SLMs?si=Esbc16LEIPBTud7L)
 
-> **YouTube Demo:** [Watch on YouTube](https://youtu.be/JLfJNt1TncI?si=1HV2QjeyyUJVbmc7) · **Live App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app) · **Local Render:** [`RepoScope_BuildHybridAI_Launch.mp4`](RepoScope_BuildHybridAI_Launch.mp4)
+> **YouTube Demo:** [Watch on YouTube](https://youtu.be/zsLlan2SLMs?si=Esbc16LEIPBTud7L) · **Live App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app) · **Local Render:** [`RepoScope_BuildHybridAI_Launch.mp4`](RepoScope_BuildHybridAI_Launch.mp4)
 
 RepoScope builds a high-fidelity **Tree-sitter polyglot code graph** from a local workspace or remote GitHub repository, serving a single shared knowledge index across four unified interfaces:
 

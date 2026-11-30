@@ -1,0 +1,173 @@
+{
+  "generated_at": "2026-11-30T22:28:00+05:30",
+  "target_spec": "1920x1080 @ 30fps, 176.0s (5280 frames), SFX-only audio (no bed.wav)",
+  "clips": {
+    "GithubRepo.mp4": {
+      "source": "video-pipeline/assets/clips/GithubRepo.mp4",
+      "public": "video/public/clips/GithubRepo.mp4",
+      "width": 1728,
+      "height": 864,
+      "aspect_ratio": 2.0,
+      "layout": "landscape_browser",
+      "fps": 30,
+      "nb_frames": 460,
+      "duration_sec": 15.333,
+      "scene": "02a",
+      "playback_rate": 1.04,
+      "verified_on_screen": [
+        "adityapatel5912/RepoScope-HybridAI",
+        "Python 59.5%",
+        "TypeScript 38.3%",
+        "Apache-2.0"
+      ]
+    },
+    "RepoGraph.mp4": {
+      "source": "video-pipeline/assets/clips/RepoGraph.mp4",
+      "public": "video/public/clips/RepoGraph.mp4",
+      "width": 1396,
+      "height": 730,
+      "aspect_ratio": 1.912,
+      "layout": "landscape_browser",
+      "fps": 30,
+      "nb_frames": 343,
+      "duration_sec": 11.433,
+      "scene": "02b",
+      "playback_rate": 0.98,
+      "verified_on_screen": [
+        "adityapatel5912/RepoScope-HybridAI · Architecture",
+        "632 files · 2,833 nodes · 5,027 edges",
+        "benchmarks",
+        "cli"
+      ]
+    },
+    "nano_local.mp4": {
+      "source": "video-pipeline/assets/clips/nano_local.mp4",
+      "public": "video/public/clips/nano_local.mp4",
+      "width": 1920,
+      "height": 1080,
+      "aspect_ratio": 1.778,
+      "layout": "landscape_browser",
+      "fps": 30,
+      "nb_frames": 210,
+      "duration_sec": 7.0,
+      "scene": "04",
+      "playback_rate": 0.46,
+      "verified_on_screen": [
+        "ON-DEVICE (Gemini Nano) · 0 B uploaded · 100% AST compressed",
+        "100% VERIFIED",
+        "frontend/src/components/GraphView.tsx",
+        "99.9% less context · 7.9k tokens · full repo 5.69M tokens"
+      ]
+    },
+    "Cloud_Fallback.mp4": {
+      "source": "video-pipeline/assets/clips/Cloud_Fallback.mp4",
+      "public": "video/public/clips/Cloud_Fallback.mp4",
+      "width": 1452,
+      "height": 550,
+      "aspect_ratio": 2.64,
+      "layout": "wide_drawer_with_telemetry",
+      "fps": 30,
+      "nb_frames": 366,
+      "duration_sec": 12.2,
+      "scene": "05a",
+      "playback_rate": 0.92,
+      "verified_on_screen": [
+        "How do I set up and run this project locally?",
+        "backend/main.py:1-15",
+        "backend/mcp_server/server.py:1-15"
+      ]
+    },
+    "Cloud_Fallback_Hover.mp4": {
+      "source": "video-pipeline/assets/clips/Cloud_Fallback_Hover.mp4",
+      "public": "video/public/clips/Cloud_Fallback_Hover.mp4",
+      "width": 1452,
+      "height": 550,
+      "aspect_ratio": 2.64,
+      "layout": "wide_drawer_with_telemetry",
+      "fps": 30,
+      "nb_frames": 250,
+      "duration_sec": 8.333,
+      "scene": "05b",
+      "playback_rate": 0.82,
+      "verified_on_screen": [
+        "CLOUD (gemini-3.5-flash-lite) · 10207 B sent · 99.94% AST compressed",
+        "backend/mcp_server/server.py:1-15 hover code preview"
+      ]
+    },
+    "MindMap.mp4": {
+      "source": "video-pipeline/assets/clips/MindMap.mp4",
+      "public": "video/public/clips/MindMap.mp4",
+      "width": 1396,
+      "height": 730,
+      "aspect_ratio": 1.912,
+      "layout": "landscape_browser",
+      "fps": 30,
+      "nb_frames": 186,
+      "duration_sec": 6.2,
+      "scene": "06a",
+      "playback_rate": 0.87,
+      "verified_on_screen": [
+        "RepoScope SYSTEM ROOT",
+        "Frontend & UI (97 files)",
+        "Backend & Core (229 files)",
+        "Tests & Fixtures (121 files)",
+        "Docs & Knowledge (163 files)"
+      ]
+    },
+    "Impact.mp4": {
+      "source": "video-pipeline/assets/clips/Impact.mp4",
+      "public": "video/public/clips/Impact.mp4",
+      "width": 450,
+      "height": 726,
+      "aspect_ratio": 0.62,
+      "layout": "portrait_drawer_split",
+      "fps": 30,
+      "nb_frames": 552,
+      "duration_sec": 18.4,
+      "scene": "06b",
+      "playback_rate": 1.21,
+      "verified_on_screen": [
+        "WHAT-IF IMPACT · Depth: 3",
+        "CRITICAL · 10/10 · 59 impacted",
+        "SCORE BREAKDOWN · 228 PTS",
+        "25 Direct · 34 Transitive · 51 Test Gaps"
+      ]
+    },
+    "Student.mp4": {
+      "source": "video-pipeline/assets/clips/Student.mp4",
+      "public": "video/public/clips/Student.mp4",
+      "width": 478,
+      "height": 862,
+      "aspect_ratio": 0.555,
+      "layout": "portrait_drawer_split",
+      "fps": 30,
+      "nb_frames": 681,
+      "duration_sec": 22.7,
+      "scene": "06c",
+      "playback_rate": 1.4,
+      "verified_on_screen": [
+        "Tarjan SCC condensation: 256 components, 481 DAG edges",
+        "L1 Foundations & Leaf Utilities",
+        "backend/ai_byok.py · Verify with AST Graph · Get Hybrid Hint"
+      ]
+    },
+    "Security.mp4": {
+      "source": "video-pipeline/assets/clips/Security.mp4",
+      "public": "video/public/clips/Security.mp4",
+      "width": 374,
+      "height": 600,
+      "aspect_ratio": 0.623,
+      "layout": "portrait_drawer_split",
+      "fps": 30,
+      "nb_frames": 578,
+      "duration_sec": 19.267,
+      "scene": "06d",
+      "playback_rate": 1.27,
+      "verified_on_screen": [
+        "Deterministic 6-Engine Security Suite",
+        "All (59) · Critical (11) · High (37) · Medium (8) · Low (3)",
+        "SECRET CWE-798 CRITICAL · TAINT CWE-20 CRITICAL"
+      ]
+    }
+  }
+}

@@ -2,6 +2,12 @@
 
 > **One unified code graph. Four ways in: The Interactive Canvas, The Terminal CLI, An MCP Server, and Your Editor.**
 
+![RepoScope Banner](../RepoScope%20Banner.png)
+
+**Demo Video:** [Watch on YouTube](https://youtu.be/JLfJNt1TncI?si=1HV2QjeyyUJVbmc7) · **Live App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app)
+
+[![Watch RepoScope Demo on YouTube](../Thumbnail.png)](https://youtu.be/JLfJNt1TncI?si=1HV2QjeyyUJVbmc7)
+
 ## Inspiration
 
 Autonomous AI coding agents (Claude, Cursor, Devin, OpenCode) have revolutionized software development—yet they are fundamentally crippled by how they read code. Today, when an agent is asked *"What breaks if I change this function?"* or *"How does authentication flow through this repository?"*, it is forced to brute-force the codebase. It reads hundreds of files, burns millions of tokens, hallucinates call chains, and frequently exceeds the context window.

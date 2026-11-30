@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, Img, staticFile, interpolate } from "remotion";
 import { C, FONT, MONO, SHADOW, clamp01, ease } from "../theme";
 import { Backdrop, ChapterMark, Chip, Dot, Reveal } from "../components/ui";
+import { LiveClip } from "../components/live";
 
 const Callout: React.FC<{
   frame: number;
@@ -47,8 +48,8 @@ export const Scene4: React.FC = () => {
   const { fps } = useVideoConfig();
   const t = frame / fps;
 
-  const toExplain = clamp01((t - 8.2) / 0.9);
-  const push = ease.inOut(clamp01(t / 8.2));
+  const toExplain = clamp01((t - 12.0) / 0.9);
+  const push = ease.inOut(clamp01(t / 12.0));
 
   return (
     <AbsoluteFill>
@@ -64,9 +65,14 @@ export const Scene4: React.FC = () => {
           transformOrigin: "22% 30%",
         }}
       >
-        <Img
-          src={staticFile("shots/s4_findings.png")}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        <LiveClip
+          src="recordings/live_security.mp4"
+          durationSec={12}
+          x={90}
+          y={68}
+          width={2380}
+          height={1338}
+          url="127.0.0.1:5173  ·  local build"
         />
       </div>
 

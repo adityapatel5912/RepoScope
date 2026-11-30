@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig, interpolate } from "remotion";
+import { AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig, interpolate } from "remotion";
 import { C, FONT, MONO, SHADOW, clamp01, ease } from "../theme";
 import { Backdrop, ChapterMark, Chip, Dot, Reveal } from "../components/ui";
 
@@ -113,14 +113,14 @@ export const Scene1: React.FC = () => {
   const { fps } = useVideoConfig();
   const t = frame / fps;
 
-  const countRaw = interpolate(t, [0.8, 4.6], [0, 5_900_000], {
+  const countRaw = interpolate(t, [0.8, 4.6], [0, 5_690_000], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: ease.out,
   });
   const collapse = ease.inOut(clamp01((t - 9.4) / 1.5));
   const showRight = clamp01((t - 10.2) / 0.9);
-  const pct = interpolate(t, [10.6, 14.0], [0, 99.94], {
+  const pct = interpolate(t, [10.6, 14.0], [0, 99.9], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: ease.outExpo,
@@ -341,7 +341,7 @@ export const Scene1: React.FC = () => {
             color: C.emeraldDeep,
           }}
         >
-          {pct.toFixed(2)}%
+          {pct.toFixed(1)}%
         </div>
         <div
           style={{
@@ -398,12 +398,55 @@ export const Scene1: React.FC = () => {
         </div>
       </div>
 
+      {/* real-UI evidence: the app's own compression readout */}
+      <Reveal frame={frame} fps={fps} at={15.0} y={14}>
+        <div
+          style={{
+            position: "absolute",
+            right: 168,
+            bottom: 96,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end",
+            gap: 10,
+          }}
+        >
+          <div
+            style={{
+              fontFamily: MONO,
+              fontSize: 18,
+              letterSpacing: 2,
+              textTransform: "uppercase",
+              color: C.faint,
+            }}
+          >
+            live UI · agent context
+          </div>
+          <div
+            style={{
+              width: 300,
+              height: 300,
+              borderRadius: 14,
+              overflow: "hidden",
+              border: `1.5px solid ${C.creamLine}`,
+              boxShadow: SHADOW.card,
+              background: C.paper,
+            }}
+          >
+            <Img
+              src={staticFile("shots/evidence_ctx.png")}
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          </div>
+        </div>
+      </Reveal>
+
       <ChapterMark
         frame={frame}
         fps={fps}
         chapter={1}
         title="The Context & Privacy Gap"
-        subtitle="99.94% AST + PageRank compression · 5.9M → 3,500 tokens"
+        subtitle="99.9% less context · 5.69M → 7.9k tokens (live UI)"
         accent={C.red}
         at={0.9}
         out={27.6}

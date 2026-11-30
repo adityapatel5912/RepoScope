@@ -1,6 +1,8 @@
-# RepoScope
-
-> **The Code Graph Engine for Humans and Agents, Over One Shared Index.**
+<div align="center">
+  <img src="RepoScope%20Logo.png" alt="RepoScope Logo" width="112" />
+  <h1>RepoScope</h1>
+  <p><strong>The Code Graph Engine for Humans and Agents, Over One Shared Index.</strong></p>
+</div>
 
 [![Release: 2.8.0](https://img.shields.io/badge/Release-2.8.0-blue.svg)](pyproject.toml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
@@ -9,6 +11,14 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688)
 ![MCP](https://img.shields.io/badge/MCP-stdio%20%2B%20Streamable%20HTTP-6E56CF)
+
+![RepoScope — Hybrid AI Architecture Banner](RepoScope%20Banner.png)
+
+## Watch the `#BuildHybridAI 2026` Demo Video
+
+[![Watch RepoScope Demo on YouTube](Thumbnail.png)](https://youtu.be/JLfJNt1TncI?si=1HV2QjeyyUJVbmc7)
+
+> **YouTube Demo:** [Watch on YouTube](https://youtu.be/JLfJNt1TncI?si=1HV2QjeyyUJVbmc7) · **Live App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app) · **Local Render:** [`RepoScope_BuildHybridAI_Launch.mp4`](RepoScope_BuildHybridAI_Launch.mp4)
 
 RepoScope builds a high-fidelity **Tree-sitter polyglot code graph** from a local workspace or remote GitHub repository, serving a single shared knowledge index across four unified interfaces:
 

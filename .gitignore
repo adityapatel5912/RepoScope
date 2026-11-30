@@ -70,3 +70,7 @@ frontend/playwright-report/
 
 # Python editable install metadata
 *.egg-info/
+
+# Remotion intermediate render & QA frames (final MP4 lives at repo root)
+video/out/
+video-pipeline/assets/qa/

@@ -2,7 +2,6 @@ import React from "react";
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { C, clamp01, ease } from "./theme";
 import { FPS, HEIGHT, WIDTH, SCENES, at } from "./timeline";
-import { Intro } from "./scenes/Intro";
 import { Scene1 } from "./scenes/Scene1";
 import { Scene2 } from "./scenes/Scene2";
 import { Scene3 } from "./scenes/Scene3";
@@ -13,8 +12,8 @@ import { Scene6 } from "./scenes/Scene6";
 /** Soft dip between scenes — reads as a clean cut, never a hard flash. */
 const Fade: React.FC<{ children: React.ReactNode; inDur?: number; outDur?: number }> = ({
   children,
-  inDur = 0.4,
-  outDur = 0.4,
+  inDur = 0.35,
+  outDur = 0.35,
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
@@ -27,7 +26,6 @@ const Fade: React.FC<{ children: React.ReactNode; inDur?: number; outDur?: numbe
 
 const pick = (id: string) => {
   switch (id) {
-    case "intro": return <Intro />;
     case "s1": return <Scene1 />;
     case "s2": return <Scene2 />;
     case "s3": return <Scene3 />;
@@ -45,7 +43,7 @@ export const RepoScopeVideo: React.FC = () => (
       const box = at(s.id);
       return (
         <Sequence key={s.id} from={box.from} durationInFrames={box.durationInFrames} name={s.id}>
-          <Fade inDur={s.id === "intro" ? 0.5 : 0.35} outDur={s.id === "tail" ? 0.6 : 0.35}>
+          <Fade inDur={0.3} outDur={s.id === "s6" ? 0.45 : 0.3}>
             {pick(s.id)}
           </Fade>
         </Sequence>

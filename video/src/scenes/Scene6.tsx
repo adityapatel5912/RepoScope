@@ -1,6 +1,6 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { C, FONT, MONO, clamp01, ease } from "../theme";
+import { AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { C, FONT, MONO, SHADOW, clamp01, ease } from "../theme";
 import { Backdrop, Reveal, Dot } from "../components/ui";
 import { Logomark, Metric, UrlPill } from "../components/brand";
 
@@ -157,9 +157,40 @@ export const Scene6: React.FC = () => {
         </Reveal>
 
         <Reveal frame={frame} fps={fps} at={10.1} y={20}>
-          <div style={{ display: "flex", gap: 22 }}>
-            <UrlPill>repo-scope-nu.vercel.app</UrlPill>
-            <UrlPill>github.com/adityapatel5912/RepoScope-HybridAI</UrlPill>
+          <div style={{ display: "flex", gap: 34, alignItems: "stretch" }}>
+            {[
+              { img: "shots/qr_live.png", k: "Live demo", v: "repo-scope-nu.vercel.app", accent: C.sky },
+              { img: "shots/qr_github.png", k: "Source code", v: "github.com/adityapatel5912/RepoScope-HybridAI", accent: C.emerald },
+            ].map((q) => (
+              <div
+                key={q.k}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 22,
+                  padding: "20px 26px 20px 20px",
+                  borderRadius: 18,
+                  background: C.paper,
+                  border: `1.5px solid ${C.creamLine}`,
+                  boxShadow: SHADOW.card,
+                }}
+              >
+                <div style={{ width: 150, height: 150, borderRadius: 10, overflow: "hidden", border: `1px solid ${C.creamLine}` }}>
+                  <Img src={staticFile(q.img)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                </div>
+                <div style={{ maxWidth: 520 }}>
+                  <div style={{ fontFamily: FONT, fontSize: 20, fontWeight: 700, letterSpacing: 2.4, textTransform: "uppercase", color: q.accent }}>
+                    {q.k}
+                  </div>
+                  <div style={{ fontFamily: MONO, fontSize: 25, color: C.inkSoft, marginTop: 10, lineHeight: 1.35, wordBreak: "break-all" }}>
+                    {q.v}
+                  </div>
+                  <div style={{ fontFamily: FONT, fontSize: 19, color: C.faint, marginTop: 8 }}>
+                    Scan to open
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </Reveal>
       </div>

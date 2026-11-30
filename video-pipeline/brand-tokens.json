@@ -1,0 +1,56 @@
+{
+  "_source": "frontend/src/styles/tokens.css (sampled from the live app, 2026-11-30)",
+  "_note": "The pasted master spec proposed a 'cream & gold' palette. The deployed RepoScope UI is actually cream + editorial black borders + CORAL RED accent with hard offset shadows. These are the real tokens so the video reads as the same product.",
+  "surfaces": {
+    "--bg-canvas": "#F3EEE3",
+    "--bg-surface": "#FFFFFF",
+    "--bg-subtle": "#F8F3E7",
+    "--bg-panel-hover": "#EFE8D8",
+    "--bg-code": "#F8F3E7"
+  },
+  "ink": {
+    "--ink-primary": "#141414",
+    "--ink-secondary": "#45413A",
+    "--ink-muted": "#837D6E"
+  },
+  "accent": {
+    "--accent": "#F0503C",
+    "--accent-hover": "#D8432F",
+    "--accent-soft": "#FBE9E5",
+    "--success": "#16A34A",
+    "--warning": "#D97706",
+    "--danger": "#DC2626"
+  },
+  "border": {
+    "--border": "#141414",
+    "--border-width": "1.5px",
+    "--border-muted": "#D9D2C0"
+  },
+  "elevation": {
+    "--shadow": "4px 4px 0 #141414",
+    "--shadow-sm": "2px 2px 0 #141414",
+    "--shadow-lg": "6px 6px 0 #141414",
+    "--shadow-ambient": "0 24px 64px -16px rgba(22, 21, 19, 0.10), 0 4px 16px -4px rgba(158, 123, 52, 0.08)"
+  },
+  "shape": {
+    "--radius": "8px",
+    "--radius-sm": "6px",
+    "--radius-lg": "12px"
+  },
+  "type": {
+    "--font-ui": "'Inter', system-ui, -apple-system, sans-serif",
+    "--font-mono": "'JetBrains Mono', 'Fira Code', monospace"
+  },
+  "canvas_texture": {
+    "dot_grid": "radial-gradient(#DCD4C4 1px, transparent 1px)",
+    "dot_spacing": "28px",
+    "dot_opacity": 0.45,
+    "ambient_glow_a": "rgba(240, 80, 60, 0.06)",
+    "ambient_glow_b": "rgba(235, 220, 185, 0.25)"
+  },
+  "optional_secondary": {
+    "_comment": "Kept from the spec as an optional secondary accent for gold connectors / metric emphasis, NOT as the product's accent colour.",
+    "--gold-primary": "#C5A059",
+    "--gold-deep": "#9E7B34"
+  }
+}

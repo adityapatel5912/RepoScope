@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, Img, staticFile } from "remotion";
 import { C, FONT, MONO, SHADOW, clamp01, ease } from "../theme";
 import { Backdrop, ChapterMark, Chip, Dot, Reveal } from "../components/ui";
+import { LiveClip } from "../components/live";
 
 /* ── real values captured from the live run ───────────────────────── */
 const QUESTION = "Which file builds the NetworkX DiGraph in this repo? Cite the exact file and line numbers.";
@@ -44,10 +45,10 @@ export const Scene3: React.FC = () => {
   const { fps } = useVideoConfig();
   const t = frame / fps;
 
-  const wide = 1 - clamp01((t - 7.2) / 0.9);
-  const chatIn = ease.outExpo(clamp01((t - 7.6) / 0.9)) * (1 - clamp01((t - 21.6) / 0.7));
-  const hoverIn = ease.outExpo(clamp01((t - 22.2) / 0.8));
-  const badgeIn = ease.outExpo(clamp01((t - 16.0) / 0.7));
+  const wide = 1 - clamp01((t - 19.2) / 0.8);
+  const chatIn = ease.outExpo(clamp01((t - 19.8) / 0.9)) * (1 - clamp01((t - 26.2) / 0.7));
+  const hoverIn = ease.outExpo(clamp01((t - 26.5) / 0.8));
+  const badgeIn = ease.outExpo(clamp01((t - 23.0) / 0.7));
 
   return (
     <AbsoluteFill>
@@ -62,9 +63,16 @@ export const Scene3: React.FC = () => {
           transform: `scale(${1 + (1 - wide) * 0.02})`,
         }}
       >
-        <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-          <Img src={staticFile("shots/s3_answer.png")} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-        </div>
+        <LiveClip
+          src="recordings/live_nano_query.mp4"
+          startFrom={0}
+          durationSec={20}
+          x={90}
+          y={68}
+          width={2380}
+          height={1338}
+          url="127.0.0.1:5173  ·  local build"
+        />
       </div>
 
       {/* lower-third scrim */}

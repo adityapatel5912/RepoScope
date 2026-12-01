@@ -55,6 +55,7 @@ GitHub repository ────► repo loader ──┘          │
 | `backend/live_events.py` | In-process SSE event bus for local re-index events |
 | `backend/mcp_server/server.py` | MCP tools, resources, stdio and Streamable HTTP |
 | `backend/orchestrator.py` | Prompt/context assembly for the chat and report flows |
+| `backend/agent_dispatcher.py` | Deterministic agentic tool dispatcher (PR Bot, Security, Impact, Insights, Metrics, Onboarding) |
 | `backend/runtime_config.py` | Provider chain and model selection |
 | `backend/key_rotator.py` | Multi-key rotation on rate limits |
 

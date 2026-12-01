@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { streamChat } from "../api/client";
-import type { ContextPayload, CitationItem, ChatAction } from "../api/client";
+import type { ContextPayload, CitationItem, ChatAction, ExecutedTool } from "../api/client";
 import {
   streamHybridRepoChat,
   shouldUseFirebaseHybrid,
@@ -16,6 +16,7 @@ import { toast } from "./Toasts";
 import {
   Send, Copy, Check, Mic, MicOff, User, Map, GraduationCap,
   Radio, GitBranch, ShieldAlert, Zap, Wand2, GitPullRequest,
+  Network, Boxes, Bot, Wrench,
 } from "lucide-react";
 
 interface Message {
@@ -25,6 +26,7 @@ interface Message {
   done?: boolean;
   citations?: CitationItem[];
   actions?: ChatAction[];
+  executedTools?: ExecutedTool[];
   telemetry?: HybridTelemetry;
 }
 
@@ -276,27 +278,27 @@ function CopyBtn({ text }: { text: string }) {
 // ── Empty state (FILE 2): centered heading + TRY ASKING + 2×3 prompt grid ──
 function EmptyChat({ repoName, onPick }: { repoName: string; onPick: (p: string) => void }) {
   return (
-    <div className="flex-1 w-full flex flex-col items-center justify-start my-auto px-4 sm:px-6 py-3 sm:py-6 gap-3 sm:gap-4 overflow-y-auto">
+    <div className="flex-1 w-full flex flex-col items-center justify-start my-auto px-4 sm:px-6 py-1.5 sm:py-2 gap-1.5 sm:gap-2 overflow-y-auto">
       <div className="text-center max-w-lg shrink-0">
-        <h2 className="text-base sm:text-lg font-bold text-text-primary">
+        <h2 className="text-sm sm:text-base font-bold text-text-primary leading-tight">
           Ask anything about <span className="text-accent-cyan truncate inline-block max-w-[200px] align-bottom" title={repoName}>{repoName}</span>
         </h2>
-        <p className="text-xs text-text-muted mt-1 leading-relaxed">
-          Architecture, implementation, setup, and file-level questions all work here.
+        <p className="text-[11px] text-text-muted mt-0.5 leading-snug">
+          Ask about architecture, PR Bot reviews, security audits, blast radius, or setup.
         </p>
       </div>
 
-      <div className="w-full max-w-xl shrink-0">
-        <p className="label-caps text-center mb-2 !text-[10px]">Try asking</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
+      <div className="w-full max-w-3xl shrink-0">
+        <p className="label-caps text-center mb-1 !text-[10px]">Try asking</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
           {EXAMPLE_PROMPTS.map((p) => (
             <button
               key={p}
               onClick={() => onPick(p)}
               className="
-                text-left text-xs font-medium text-text-secondary leading-snug
+                text-left text-[11px] font-medium text-text-secondary leading-snug
                 bg-bg-panel border-[1.5px] border-border-subtle rounded-lg shadow-sm
-                px-3 py-2 sm:px-3.5 sm:py-2.5
+                px-3 py-1.5 sm:px-3 sm:py-2
                 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none
                 active:translate-x-[2px] active:translate-y-[2px]
                 transition-all duration-100
@@ -326,6 +328,12 @@ function renderActionIcon(kind: string) {
       return <GitPullRequest size={12} className="text-accent-cyan" />;
     case "security":
       return <ShieldAlert size={12} className="text-accent-rose" />;
+    case "insights":
+      return <Network size={12} className="text-accent-amber" />;
+    case "view_mode":
+      return <Boxes size={12} className="text-accent-cyan" />;
+    case "harness":
+      return <Bot size={12} className="text-accent-cyan" />;
     case "scaffold":
       return <Zap size={12} className="text-accent-amber" />;
     case "reverse_prompt":
@@ -430,6 +438,8 @@ export default function ChatPanel({
               ...last,
               done: true,
               citations: result.citations.length > 0 ? result.citations : undefined,
+              actions: result.actions && result.actions.length > 0 ? result.actions : undefined,
+              executedTools: result.executedTools && result.executedTools.length > 0 ? result.executedTools : undefined,
               telemetry: result.telemetry,
             };
           }
@@ -476,6 +486,18 @@ export default function ChatPanel({
           });
           addDebug("citations", `${citations.length} citations verified`);
           onEvent("citations");
+        },
+        onTools: (executedTools) => {
+          setMsgs((m) => {
+            const copy = [...m];
+            const last = copy[copy.length - 1];
+            if (last) {
+              copy[copy.length - 1] = { ...last, executedTools };
+            }
+            return copy;
+          });
+          addDebug("tools", `${executedTools.length} agentic tools executed`);
+          onEvent("tools");
         },
         onActions: (actions) => {
           setMsgs((m) => {
@@ -670,6 +692,21 @@ export default function ChatPanel({
                       </span>
                     ) : null}
                   </div>
+                  {m.executedTools && m.executedTools.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {m.executedTools.map((t, ti) => (
+                        <span
+                          key={ti}
+                          title={t.summary}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-accent-cyan/10 border border-accent-cyan/25 text-accent-cyan"
+                        >
+                          <Wrench size={10} className="shrink-0" />
+                          <span className="font-semibold">{t.label}</span>
+                          <span className="text-text-muted truncate max-w-[180px]">· {t.summary}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {m.actions && m.actions.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t border-border-subtle/50">
                       {m.actions.map((act, actIdx) => (
@@ -705,7 +742,7 @@ export default function ChatPanel({
       {/* ── Debug panel ── */}
       {debugMode && (
         <div className="
-          shrink-0 max-h-36 overflow-y-auto
+          shrink-0 max-h-36 overflow-y-auto overflow-x-hidden min-w-0
           border-t border-border-hairline
           bg-bg-panel-alt px-3 py-2
           font-mono text-[11px]
@@ -717,7 +754,7 @@ export default function ChatPanel({
             <span className="text-text-muted">No events yet.</span>
           )}
           {[...debugLog].reverse().map((e, i) => (
-            <div key={i} className="flex gap-2 py-0.5 items-baseline">
+            <div key={i} className="flex gap-2 py-0.5 items-baseline min-w-0">
               <span className="text-text-muted shrink-0">{e.ts}</span>
               <span className={`shrink-0 font-semibold w-16 ${
                 e.event === "context"  ? "text-accent-cyan"    :
@@ -727,7 +764,7 @@ export default function ChatPanel({
                 e.event === "error"    ? "text-accent-rose"    :
                                          "text-text-muted"
               }`}>{e.event}</span>
-              <span className="text-text-muted break-all">{e.summary}</span>
+              <span className="text-text-muted min-w-0 break-all">{e.summary}</span>
             </div>
           ))}
         </div>

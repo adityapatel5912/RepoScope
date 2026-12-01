@@ -49,7 +49,7 @@ export default function GraphControls({
   const { fitView, zoomIn, zoomOut } = useReactFlow();
 
   return (
-    <div className="graph-toolbar absolute bottom-4 left-4 z-10 flex flex-wrap items-center gap-2 max-w-[calc(100%-2rem)]">
+    <div className="graph-toolbar absolute bottom-4 left-4 z-10 flex flex-wrap items-center gap-2 max-w-[calc(100%-212px)]">
       {/* Action row */}
       <div className="flex items-center gap-0.5 p-1 rounded-lg bg-bg-panel border border-border-hairline max-w-full overflow-x-auto shadow-sm">
         <button onClick={onRelayout} title="Re-run layout" aria-label="Re-run layout" className={btn()}>

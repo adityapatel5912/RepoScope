@@ -66,7 +66,7 @@ export const MindMapToolbar: React.FC<MindMapToolbarProps> = ({
     <div
       data-testid="mindmap-toolbar"
       className="
-        flex flex-wrap items-center justify-between gap-2 px-3 py-2
+        flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5
         bg-bg-panel/95 backdrop-blur-sm border-b-[1.5px] border-border-subtle
         shrink-0 z-20 shadow-sm
       "

@@ -28,7 +28,7 @@ async function loadFixture(name = "multilang"): Promise<void> {
   }
 }
 
-test.describe("#BuildHybridAI — Firebase AI Logic Hybrid Inference", () => {
+test.describe("Firebase AI Logic Hybrid Inference", () => {
   test("routes chat & security explanations on-device (0 B sent) then falls back to cloud", async ({
     page,
   }) => {

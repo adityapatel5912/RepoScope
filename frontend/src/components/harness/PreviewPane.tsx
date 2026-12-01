@@ -279,10 +279,10 @@ export default function PreviewPane({
       </div>
 
       {/* ── Files section ── */}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-col gap-2 min-w-0">
+        <div className="flex items-center justify-between gap-2 min-w-0">
           {/* File tabs */}
-          <div role="tablist" aria-label="Configuration files" className="flex items-center gap-1.5 overflow-x-auto py-1">
+          <div role="tablist" aria-label="Configuration files" className="flex items-center gap-1.5 overflow-x-auto py-1 min-w-0 flex-1">
             {preview.files.map((file, idx) => {
               const isActive = idx === activeFileIdx;
               return (
@@ -294,7 +294,7 @@ export default function PreviewPane({
                   aria-selected={isActive}
                   onClick={() => setActiveFileIdx(idx)}
                   className={`
-                    flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono transition-all duration-150 border
+                    flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono whitespace-nowrap shrink-0 transition-all duration-150 border
                     ${
                       isActive
                         ? "bg-text-primary text-white border-text-primary shadow-sm"

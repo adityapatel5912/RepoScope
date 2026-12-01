@@ -66,6 +66,7 @@ export default function TrackingPanel({ data, repoLoaded = true }: Props) {
   const [view, setView] = useState<"hotspots" | "timemachine" | "incidents" | "feed">("hotspots");
   const [hotspots, setHotspots] = useState<HotspotsReport | null>(null);
   const [loadingHotspots, setLoadingHotspots] = useState(false);
+  const [hotspotsError, setHotspotsError] = useState<string | null>(null);
 
   const [refA, setRefA] = useState("HEAD~10");
   const [refB, setRefB] = useState("HEAD");
@@ -78,15 +79,25 @@ export default function TrackingPanel({ data, repoLoaded = true }: Props) {
   // Load hotspots when switching to hotspots view
   const fetchHotspots = async () => {
     setLoadingHotspots(true);
+    setHotspotsError(null);
     try {
       const res = await getHotspots(50);
       setHotspots(res);
-    } catch {
-      // Graceful fallback
+    } catch (e: unknown) {
+      setHotspotsError(e instanceof Error ? e.message : "Failed to load hotspots metrics");
     } finally {
       setLoadingHotspots(false);
     }
   };
+
+  useEffect(() => {
+    const onSelectView = (e: Event) => {
+      const detail = (e as CustomEvent<{ view?: "hotspots" | "timemachine" | "incidents" | "feed" }>).detail;
+      if (detail?.view) setView(detail.view);
+    };
+    window.addEventListener("reposcope:tracking-view", onSelectView);
+    return () => window.removeEventListener("reposcope:tracking-view", onSelectView);
+  }, []);
 
   // Run compare
   const runCompare = async (a = refA, b = refB) => {
@@ -129,18 +140,32 @@ export default function TrackingPanel({ data, repoLoaded = true }: Props) {
   return (
     <div className="px-4 py-4 border-b border-border-subtle flex flex-col gap-3 min-w-0">
       {/* Header and view modes */}
-      <div className="flex items-center justify-between gap-1 flex-wrap">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <Radio size={13} className="text-accent-cyan shrink-0" />
-          <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-text-muted truncate">
-            Repository Tracking & Git Intelligence
-          </h3>
+      <div className="flex flex-col gap-2 min-w-0">
+        <div className="flex items-center justify-between gap-1.5 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Radio size={13} className="text-accent-cyan shrink-0" />
+            <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-text-muted truncate">
+              Tracking & Git
+            </h3>
+          </div>
+          {view === "hotspots" && (
+            <button
+              type="button"
+              onClick={() => void fetchHotspots()}
+              disabled={loadingHotspots}
+              title="Refresh hotspots"
+              aria-label="Refresh hotspots"
+              className="w-5 h-5 flex items-center justify-center rounded text-text-muted hover:text-text-primary hover:bg-bg-panel-hover"
+            >
+              <RefreshCw size={10} className={loadingHotspots ? "animate-spin" : ""} />
+            </button>
+          )}
         </div>
 
-        <div className="flex bg-bg-panel-alt rounded-md p-0.5 border border-border-hairline text-[10px] shrink-0">
+        <div className="grid grid-cols-4 bg-bg-panel-alt rounded-md p-0.5 border border-border-hairline text-[10px] gap-0.5 min-w-0">
           <button
             onClick={() => setView("hotspots")}
-            className={`px-2 py-0.5 rounded transition-colors ${
+            className={`px-1 py-1 rounded transition-colors text-center truncate ${
               view === "hotspots" ? "bg-accent-cyan/20 text-accent-cyan font-bold" : "text-text-muted hover:text-text-secondary"
             }`}
           >
@@ -148,15 +173,15 @@ export default function TrackingPanel({ data, repoLoaded = true }: Props) {
           </button>
           <button
             onClick={() => setView("timemachine")}
-            className={`px-2 py-0.5 rounded transition-colors ${
+            className={`px-1 py-1 rounded transition-colors text-center truncate ${
               view === "timemachine" ? "bg-accent-cyan/20 text-accent-cyan font-bold" : "text-text-muted hover:text-text-secondary"
             }`}
           >
-            Time Machine
+            History
           </button>
           <button
             onClick={() => setView("incidents")}
-            className={`px-2 py-0.5 rounded transition-colors ${
+            className={`px-1 py-1 rounded transition-colors text-center truncate ${
               view === "incidents" ? "bg-accent-cyan/20 text-accent-cyan font-bold" : "text-text-muted hover:text-text-secondary"
             }`}
           >
@@ -164,11 +189,11 @@ export default function TrackingPanel({ data, repoLoaded = true }: Props) {
           </button>
           <button
             onClick={() => setView("feed")}
-            className={`px-2 py-0.5 rounded transition-colors ${
+            className={`px-1 py-1 rounded transition-colors text-center truncate ${
               view === "feed" ? "bg-accent-cyan/20 text-accent-cyan font-bold" : "text-text-muted hover:text-text-secondary"
             }`}
           >
-            Live Feed
+            Feed
           </button>
         </div>
       </div>
@@ -177,6 +202,18 @@ export default function TrackingPanel({ data, repoLoaded = true }: Props) {
       {view === "hotspots" && (
         <div className="flex flex-col gap-3">
           {loadingHotspots && <SkeletonCard lines={3} />}
+          {!loadingHotspots && hotspotsError && !hotspots && (
+            <div className="p-2.5 rounded-lg border border-border-hairline bg-bg-panel-alt flex items-center justify-between gap-2 text-2xs text-text-muted">
+              <span className="truncate">{hotspotsError}</span>
+              <button
+                type="button"
+                onClick={() => void fetchHotspots()}
+                className="btn-secondary !py-0.5 !px-2 !text-[10px] shrink-0"
+              >
+                Retry
+              </button>
+            </div>
+          )}
 
           {hotspots && (
             <>

@@ -89,9 +89,11 @@ export default function ImpactPanel({ repo, onHighlightImpact, request }: Props)
     onHighlightImpact?.(null, [], []);
   };
 
+  const prSectionRef = useRef<HTMLDivElement>(null);
+
   // ── PR Bot: compute the PR's blast radius and preview the GitHub comment ──
-  const runPRImpact = async () => {
-    const n = Number.parseInt(prNumber, 10);
+  const runPRImpact = async (overrideNum?: number) => {
+    const n = overrideNum ?? Number.parseInt(prNumber, 10);
     const targetRepo = repo || "adityapatel5912/RepoScope";
     if (!Number.isFinite(n) || n <= 0 || prBusy) {
       if (!Number.isFinite(n) || n <= 0) setPrError("Enter a valid PR number");
@@ -140,14 +142,20 @@ export default function ImpactPanel({ repo, onHighlightImpact, request }: Props)
 
   useEffect(() => {
     const handleSelectPR = (e: Event) => {
-      const customEvent = e as CustomEvent<{ prNumber?: number }>;
+      const customEvent = e as CustomEvent<{ prNumber?: number; autoRun?: boolean }>;
+      prSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       if (customEvent.detail?.prNumber) {
-        setPrNumber(String(customEvent.detail.prNumber));
+        const num = customEvent.detail.prNumber;
+        setPrNumber(String(num));
+        if (customEvent.detail.autoRun) {
+          void runPRImpact(num);
+        }
       }
     };
     window.addEventListener("reposcope:select-pr", handleSelectPR);
     return () => window.removeEventListener("reposcope:select-pr", handleSelectPR);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repo]);
 
   // External request (e.g. "Analyze impact" in the node drawer)
   useEffect(() => {
@@ -184,7 +192,7 @@ export default function ImpactPanel({ repo, onHighlightImpact, request }: Props)
           value={target}
           onChange={(e) => setTarget(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && analyze()}
-          placeholder="e.g., process_payment, UserService"
+          placeholder="e.g., process_payment"
           disabled={loading}
           aria-label="Impact target"
           className="
@@ -225,7 +233,7 @@ export default function ImpactPanel({ repo, onHighlightImpact, request }: Props)
       </div>
 
       {/* ── PR Bot — impact report as a GitHub comment ── */}
-      <div className="mt-3 pt-3 border-t border-border-subtle flex flex-col gap-2">
+      <div ref={prSectionRef} className="mt-3 pt-3 border-t border-border-subtle flex flex-col gap-2">
           <h4 className="m-0 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-accent-violet">
             <GitPullRequest size={11} />
             PR Bot

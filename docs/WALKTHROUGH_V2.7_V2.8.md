@@ -211,4 +211,4 @@ graph TD
 4. **Visual Gallery**: [`docs/SHOTS_GALLERY.md`](SHOTS_GALLERY.md) cataloging 14 high-DPI component verification screenshots.
 5. **Git Branches**:
    - `main`: Base v2.8.0 polish & QA committed cleanly.
-   - `feat/buildhybridai-firebase`: `#BuildHybridAI` Firebase AI Logic Hybrid Inference, App Check (`addix-scholars`), Remote Config, client-side WASM fallback, and Apache-2.0 license pushed to `origin/feat/buildhybridai-firebase`.
+   - `main`: Firebase AI Logic Hybrid Inference, App Check (`addix-scholars`), Remote Config, client-side WASM fallback, Agentic AI Assistant tools, Student Mode & UI polish, and Apache-2.0 license.

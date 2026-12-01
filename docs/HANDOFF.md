@@ -14,7 +14,7 @@
 | `packages/reposcope-mcp/` | Node NPX wrapper (`npx reposcope-mcp`) |
 | `extensions/vscode/` | VS Code / Cursor / VSCodium extension, version 2.8.0 (`reposcope-2.8.0.vsix`) |
 | `docs/` | Current documentation, screenshots, QA report, verification checklist |
-| `RepoScope_v2.8_Pitch_Deck.pdf` / `.pptx` | Approved 14-slide v2.8 pitch deck, PDF preview and editable source |
+| `RepoScope_Pitch_Deck.pdf` / `.pptx` | Overview pitch deck, PDF preview and editable source |
 | `scripts/` | QA and maintenance scripts |
 | `benchmarks/` | Repo-map & TOON token-saving benchmarks and committed results |
 
@@ -90,11 +90,8 @@ OpenRouter → Groq → NVIDIA chain.
 - The VS Code Marketplace needs an Azure DevOps PAT.
 - The health endpoint must report **2.0.0**; Render still runs the old
   `1.0.0` build until a deploy is approved.
-- The hackathon branch (`feat/buildhybridai-firebase`) is licensed under the OSI-approved **Apache-2.0** license (`LICENSE`).
-- The already-published extension **2.0.1** and the existing
-  `reposcope-2.0.1.vsix` were released under MIT. Those grants cannot be
-  revoked. The source tree and future builds use the source-available license;
-  bump the extension version before publishing the new terms.
+- The repository (`main`) is licensed under the OSI-approved **Apache-2.0** license (`LICENSE`).
+- Any previously published extension `2.0.1` MIT grant cannot be revoked; current source and builds are **Apache-2.0**. Bump the extension version before publishing updates.
 - Some MCP clients have a resource-read bridge issue; the server's direct
   stdio reads and tool calls work.
 - Do not commit `.env`, `.reposcope/`, `node_modules/`, or build output.
@@ -110,5 +107,5 @@ OpenRouter → Groq → NVIDIA chain.
 | What is verified? | [QA_REPORT.md](QA_REPORT.md) |
 | What is still manual? | [VERIFICATION_CHECKLIST.md](VERIFICATION_CHECKLIST.md) |
 | How do I run/publish it? | [DEVELOPMENT.md](DEVELOPMENT.md), [DEPLOYMENT.md](DEPLOYMENT.md) |
-| How do I present it? | [v2.8 pitch deck](../RepoScope_v2.8_Pitch_Deck.pdf), [editable PPTX](../RepoScope_v2.8_Pitch_Deck.pptx) |
+| How do I present it? | [Overview pitch deck](../RepoScope_Pitch_Deck.pdf), [editable PPTX](../RepoScope_Pitch_Deck.pptx) |
 | What is still planned? | [ROADMAP_V2.md](ROADMAP_V2.md) |

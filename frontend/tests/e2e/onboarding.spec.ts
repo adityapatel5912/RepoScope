@@ -173,7 +173,7 @@ test.describe("Phase 9 — Topological Student Onboarding", () => {
     await verifyBtn.click();
 
     // Expect positive verification feedback
-    await expect(page.getByText(/correct!/i).first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/✓ correct:|correct!/i).first()).toBeVisible({ timeout: 5000 });
 
     assertNoErrors(errorCollector);
   });

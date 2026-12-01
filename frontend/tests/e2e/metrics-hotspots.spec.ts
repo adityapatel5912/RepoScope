@@ -120,7 +120,7 @@ test.describe("Phase 10 — Hotspots, Bus Factor & Time Machine", () => {
     }
 
     // Verify Tracking header and Hotspots view
-    await expect(page.getByText(/repository tracking & git intelligence/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/tracking & git/i)).toBeVisible({ timeout: 10000 });
     await expect(page.getByText("Critical").first()).toBeVisible();
     await expect(page.getByText("Debt").first()).toBeVisible();
     await expect(page.getByText("backend/main.py").first()).toBeVisible();
@@ -128,8 +128,8 @@ test.describe("Phase 10 — Hotspots, Bus Factor & Time Machine", () => {
     // Verify Bus Factor Warning Pill is displayed
     await expect(page.getByText(/bus factor single-point-of-failure risk/i)).toBeVisible();
 
-    // Switch to Time Machine view
-    const timeMachineBtn = page.getByRole("button", { name: /time machine/i });
+    // Switch to Time Machine / History view
+    const timeMachineBtn = page.getByRole("button", { name: /history|time machine/i });
     await expect(timeMachineBtn).toBeVisible();
     await timeMachineBtn.click();
 

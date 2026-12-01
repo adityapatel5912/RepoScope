@@ -395,6 +395,8 @@ def _build_tier_challenges(tier_num: int, tier_files: list[dict]) -> list[dict]:
 
     target = tier_files[0]
     target_path = target.get("path") or target.get("label", "module")
+    second = tier_files[1] if len(tier_files) > 1 else target
+    second_path = second.get("path") or second.get("label", "module")
 
     challenges = []
 
@@ -417,20 +419,20 @@ def _build_tier_challenges(tier_num: int, tier_files: list[dict]) -> list[dict]:
         "kind": "multiple_choice",
     })
 
-    # Challenge 2: Prerequisite knowledge
+    # Challenge 2: Prerequisite knowledge (uses a second distinct module when available)
     if tier_num == 1:
-        c2_prompt = f"Why is `{target_path}` studied in Tier 1 before other application components?"
+        c2_prompt = f"Why is `{second_path}` scheduled in Tier 1 at the start of the reading path?"
         c2_options = [
-            f"`{target_path}` is a foundation module that higher tiers depend on, so mastering it first prevents confusion.",
-            f"`{target_path}` is an HTTP router that starts user requests.",
-            f"`{target_path}` is an obsolete legacy file.",
-            f"`{target_path}` has circular dependencies with all other files.",
+            f"It has minimal internal imports (out: {second.get('out_degree', 0)}) and is depended on by higher layers (in: {second.get('in_degree', 0)}).",
+            "It defines top-level HTTP API routes that handle external requests first.",
+            "It is an unused legacy module that can be ignored safely.",
+            "It imports every other service in the repository to bootstrap the app.",
         ]
         c2_ans = 0
-        c2_exp = "Tier 1 contains foundation and leaf modules with no internal repository dependencies."
+        c2_exp = f"Starting with `{second_path}` builds mental models from leaf dependencies upward without forward-reference confusion."
     else:
         prev_tier = tier_num - 1
-        c2_prompt = f"Before modifying or extending `{target_path}`, which tier's concepts should you master first?"
+        c2_prompt = f"Before modifying or extending `{second_path}`, which tier's concepts should you master first?"
         c2_options = [
             f"Tier {prev_tier}: {TIER_METADATA[prev_tier - 1]['name']}",
             "None — this module has no architectural dependencies.",
@@ -453,16 +455,61 @@ def _build_tier_challenges(tier_num: int, tier_files: list[dict]) -> list[dict]:
     return challenges
 
 
+def _describe_tier_file(
+    path: str,
+    tier_name: str,
+    in_deg: int,
+    out_deg: int,
+    symbols: list[str],
+    scc_size: int,
+) -> str:
+    """Build a concise, concrete architectural explanation for a curated module."""
+    parts: list[str] = []
+    if symbols:
+        preview = ", ".join(symbols[:3])
+        extra = f" (+{len(symbols) - 3} more)" if len(symbols) > 3 else ""
+        parts.append(f"Defines {preview}{extra}")
+    else:
+        parts.append(f"Part of {tier_name}")
+
+    if in_deg > 0 and out_deg == 0:
+        parts.append(f"imported by {in_deg} module{'s' if in_deg != 1 else ''} with no internal imports")
+    elif in_deg > 0 or out_deg > 0:
+        parts.append(f"{in_deg} dependent{'s' if in_deg != 1 else ''}, {out_deg} internal import{'s' if out_deg != 1 else ''}")
+
+    if scc_size > 1:
+        parts.append(f"shares a {scc_size}-file dependency cycle")
+
+    return " — ".join(parts) + "."
+
+
 def build_topological_curriculum(graph: dict) -> dict:
     """Build a verified 4-tier student curriculum using Tarjan SCC condensation and topological layering."""
     forward_adj, reverse_adj = build_adjacency(graph)
-    node_map = {n["id"]: n for n in graph.get("nodes", [])}
-    file_nodes = [n for n in graph.get("nodes", []) if n.get("type") == "file"]
+    all_nodes = graph.get("nodes", [])
+    node_map = {n["id"]: n for n in all_nodes}
+    file_nodes = [n for n in all_nodes if n.get("type") == "file"]
+
+    symbols_by_file: dict[str, list[str]] = {}
+    for n in all_nodes:
+        if n.get("type") != "file":
+            fpath = n.get("file") or ""
+            lbl = n.get("label") or ""
+            if fpath and lbl:
+                symbols_by_file.setdefault(fpath, []).append(lbl)
 
     # Filter out docs, tests, and non-code files where possible
     code_files = [n for n in file_nodes if not n.get("label", "").lower().startswith(_SKIP_PREFIXES)]
     strict_code = [n for n in code_files if _is_code_file(n.get("label", ""))]
-    candidates = strict_code if len(strict_code) >= 4 else (code_files or file_nodes)
+    non_trivial_code = [
+        n for n in strict_code
+        if not (
+            (n.get("label", "").endswith("/__init__.py") or n.get("label", "") == "__init__.py")
+            and len(reverse_adj.get(n["id"], [])) == 0
+            and len(forward_adj.get(n["id"], [])) == 0
+        )
+    ]
+    candidates = non_trivial_code if len(non_trivial_code) >= 4 else (strict_code if len(strict_code) >= 4 else (code_files or file_nodes))
 
     if not candidates:
         return {
@@ -501,7 +548,7 @@ def build_topological_curriculum(graph: dict) -> dict:
 
     sorted_nodes = sorted(
         candidates,
-        key=lambda n: (scc_layers.get(node_to_scc.get(n["id"], 0), 0), node_score(n["id"])),
+        key=lambda n: (scc_layers.get(node_to_scc.get(n["id"], 0), 0), len(forward_adj.get(n["id"], [])), -len(reverse_adj.get(n["id"], [])), n.get("label", "")),
     )
 
     if max_layer >= 3:
@@ -521,21 +568,46 @@ def build_topological_curriculum(graph: dict) -> dict:
     tiers = []
     for meta in TIER_METADATA:
         t_num = meta["tier"]
-        bucket_nodes = tier_buckets.get(t_num, [])[:5]
+        raw_bucket = tier_buckets.get(t_num, [])
+        if t_num == 1:
+            # Tier 1 showcases clean low-out-degree foundations with high reuse first
+            raw_bucket = sorted(
+                raw_bucket,
+                key=lambda n: (
+                    len(forward_adj.get(n["id"], [])),
+                    -len(reverse_adj.get(n["id"], [])),
+                    n.get("label", ""),
+                ),
+            )
+        else:
+            raw_bucket = sorted(
+                raw_bucket,
+                key=lambda n: (-node_score(n["id"]), n.get("label", "")),
+            )
+        bucket_nodes = raw_bucket[:5]
 
         tier_files = []
         for n in bucket_nodes:
             lbl = n.get("label", n["id"])
             scc_id = node_to_scc.get(n["id"])
             scc_group = [node_map[m].get("label", m) for m in scc_members.get(scc_id, []) if m in node_map]
+            in_deg = len(reverse_adj.get(n["id"], []))
+            out_deg = len(forward_adj.get(n["id"], []))
             tier_files.append({
                 "path": lbl,
                 "label": lbl.split("/")[-1],
                 "role": meta["name"],
-                "in_degree": len(reverse_adj.get(n["id"], [])),
-                "out_degree": len(forward_adj.get(n["id"], [])),
+                "in_degree": in_deg,
+                "out_degree": out_deg,
                 "scc_group": scc_group if len(scc_group) > 1 else [],
-                "why": f"Part of {meta['name']} (layer {scc_layers.get(scc_id, 0)}).",
+                "why": _describe_tier_file(
+                    lbl,
+                    meta["name"],
+                    in_deg,
+                    out_deg,
+                    symbols_by_file.get(lbl, []),
+                    len(scc_group),
+                ),
             })
 
         challenges = _build_tier_challenges(t_num, tier_files)

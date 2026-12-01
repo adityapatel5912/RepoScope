@@ -368,7 +368,7 @@ These are intentionally not presented as shipped:
 - Excluding test fixtures from “architecture” by default.
 - VS Code Marketplace publishing (blocked on an Azure DevOps PAT).
 - Open VSX namespace verification (the listing is searchable without it).
-- Render redeployment with the latest `feat/buildhybridai-firebase` CSP headers (live Render currently serves `2.8.0` from `main`).
+- Render redeployment with the latest `main` CSP headers and agentic endpoints.
 
 The roadmap tracks the feature gaps. The verification checklist tracks the
 manual work.

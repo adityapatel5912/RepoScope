@@ -138,10 +138,8 @@ $env:OVSX_TOKEN = "<token from the gitignored .env>"
 npx ovsx publish reposcope-2.0.2.vsix -p "$env:OVSX_TOKEN"
 ```
 
-1. Confirm the version in `package.json` is bumped. **2.0.1** remains MIT;
-   do not republish it as source-available.
-2. Confirm `LICENSE` is included and the listing describes the extension as
-   source-available, not OSI Open Source.
+1. Confirm the version in `package.json` is bumped. **2.0.1** remains MIT.
+2. Confirm `LICENSE` (**Apache-2.0**) is included in the extension package.
 3. The listing is searchable without namespace verification, but the
    `verified` badge stays off until the email is verified.
 4. Check the direct listing:
@@ -153,8 +151,8 @@ npx ovsx publish reposcope-2.0.2.vsix -p "$env:OVSX_TOKEN"
 ## RB-08 — Publish to the VS Code Marketplace
 
 Requires an Azure DevOps PAT with **Marketplace (Manage)** scope. Extension
-**2.0.1** is already MIT; bump the version before publishing the
-source-available terms. The command uses **2.0.2** as an example.
+**2.0.1** is MIT; bump the version before publishing a build under
+**Apache-2.0**. The command uses **2.0.2** as an example.
 
 ```bash
 cd extensions/vscode

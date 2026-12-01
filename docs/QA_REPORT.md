@@ -315,7 +315,7 @@ Stating the gaps matters more than claiming completeness.
 | Playwright E2E QA | **34 passed (2.9m)** | `python scripts/qa.py` — self-contained `citations.spec.ts`, clean `captureJourney` artifacts, J22 `48.8ms`/`46.6ms` (< 100ms budget) |
 | Live Chrome DevTools QA | **Clean (0 console errors, 0 4xx/5xx)** | Tested `http://127.0.0.1:4100` against RepoScope (651 files, 2,828 nodes, 4,944 edges): Graph, Mind Map V2, Security Suite (`/api/security/scan` local-mode fix verified 200), What-If Impact (`/api/impact/analyze` 200), Harness modal, Student onboarding, and viewport overflow check (`1600x900` & `1280x800`) |
 
-## `#BuildHybridAI` Verification (`feat/buildhybridai-firebase`) — 2026-11-28
+## Firebase Hybrid AI Verification — 2026-11-28
 
 | Check | Result | Scope & Evidence |
 |---|---|---|

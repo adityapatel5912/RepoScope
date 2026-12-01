@@ -10,11 +10,10 @@
 | --- | --- |
 | **Live Frontend (Vercel)** | `https://repo-scope-nu.vercel.app/` (proxies `/api/*` to Render backend) |
 | **Live Backend (Render)** | `https://reposope.onrender.com/api/health` (`v2.8.0`) |
-| **Hackathon Repo** | `https://github.com/adityapatel5912/RepoScope-HybridAI` (`main`) |
-| **Main Development Repo** | `https://github.com/adityapatel5912/RepoScope` (`feat/buildhybridai-firebase`) |
+| **Repository** | `https://github.com/adityapatel5912/RepoScope` (`main`) |
 | **License** | `Apache-2.0` |
 | **Firebase Project** | `addix-scholars` (Firebase AI Logic + App Check reCAPTCHA Enterprise + Remote Config) |
-| **Pitch Deck** | `RepoScope_BuildHybridAI_Pitch_Deck.pptx` / `RepoScope_BuildHybridAI_Pitch_Deck.pdf` |
+| **Pitch Deck** | `RepoScope_Pitch_Deck.pptx` / `RepoScope_Pitch_Deck.pdf` |
 
 ### Key Architectural Constraint (CSP & Proxy)
 - `frontend/vercel.json` configures Content Security Policy (`connect-src`) and `/api/:path*` rewrites to Render.
@@ -45,10 +44,10 @@
   3. **Client-Side Quota & Rate Limiting:** Protects the owner's Firebase quota via persisted `localStorage` cooldown (`5s` default), hourly (`12`) and daily (`30`) Cloud caps, in-flight request lock, and `429`/`RESOURCE_EXHAUSTED` backoff — while **never** rate-limiting on-device Gemini Nano.
 - **Key files:** `frontend/src/api/firebaseHybridAI.ts`, `frontend/src/components/HybridRouteBadge.tsx`, `frontend/src/components/TopBar.tsx`.
 
-### E. AI Assistant Chat & Deterministic AST Citation Verifier
-- **What it does:** Answers repo architecture, incident/root-cause, and change-tracking questions across modes (`Understand`, `Incident`, `Track`) with streaming output and deterministic AST grounding.
+### E. Agentic AI Assistant Chat & Deterministic AST Citation Verifier
+- **What it does:** Answers repo architecture, incident/root-cause, and change-tracking questions across modes (`Understand`, `Incident`, `Track`) with streaming output, deterministic AST grounding, and automatic tool execution across all RepoScope engines (PR Bot, 6-engine Security Scan, 3-hop Impact Simulator, Graph Insights, Hotspots/Time Machine/Incidents, Student Curriculum, and Guided Tours) via `POST /api/chat/agent-prepare` and `/api/chat/stream`.
 - **Citation Verification:** Parses `file:line` and `file:start-end` ranges, snaps near-misses within 5 lines to AST symbols, marks verified pills in emerald (`100% VERIFIED`) and nonexistent paths in amber, and renders an unclipped **Portal Hover Card** (`createPortal(..., document.body)`) with code preview and click-to-focus node jumping.
-- **Key files:** `frontend/src/components/ChatPanel.tsx`, `frontend/src/components/CitationPill.tsx`, `backend/citation_verifier.py`, `backend/api/routers/pr_chat.py`.
+- **Key files:** `frontend/src/components/ChatPanel.tsx`, `frontend/src/components/CitationPill.tsx`, `backend/agent_dispatcher.py`, `backend/chat_actions.py`, `backend/citation_verifier.py`, `backend/api/routers/pr_chat.py`.
 
 ### F. Pure Browser WASM Local Folder Mode
 - **What it does:** Analyzes a user's local folder directly inside the browser using `web-tree-sitter` WASM + `buildLocalGraphRepoMap()` with zero backend uploads.

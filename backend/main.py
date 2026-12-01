@@ -1522,6 +1522,29 @@ async def security_taint(
     }
 
 
+@app.post("/api/chat/agent-prepare")
+async def chat_agent_prepare(
+    q: Query,
+    x_session_id: str = Header(None),
+):
+    """Execute deterministic RepoScope tools (PR Bot, Security, Impact, Insights, etc.)
+    for a natural-language chat query so client-side Hybrid AI and SSE chat share full tool grounding."""
+    state = load_state()
+    local_path = state.get("local_path")
+    graph = await asyncio.to_thread(_resolve_graph_for_repo, local_path) if local_path else {"nodes": [], "edges": []}
+    from agent_dispatcher import dispatch_agent_tools
+
+    result = await dispatch_agent_tools(
+        q.message,
+        graph=graph,
+        repo_root=local_path,
+        mode=q.mode,
+        repo=q.repo or state.get("repo"),
+        session_id=x_session_id,
+    )
+    return {"ok": True, **result}
+
+
 @app.post("/api/chat/stream")
 async def chat_stream(
     q: Query,
@@ -1555,7 +1578,27 @@ async def chat_stream(
                 "readme_length": len(ctx.get("readme", "")),
             })
 
+            state = load_state()
+            local_path = state.get("local_path")
+
+            # Execute deterministic agentic tools (PR Bot, Security, Impact, Insights, Metrics, etc.)
+            from agent_dispatcher import dispatch_agent_tools
+            agent_res = await dispatch_agent_tools(
+                q.message,
+                graph=ctx,
+                repo_root=local_path,
+                mode=q.mode,
+                repo=q.repo or state.get("repo"),
+                session_id=x_session_id,
+            )
+            executed_tools = agent_res.get("executed_tools") or []
+            if executed_tools:
+                yield _sse("tools", {"type": "tools", "tools": executed_tools})
+
             user_prompt = _build_user_prompt(q.message, ctx)
+            if agent_res.get("tool_context"):
+                user_prompt += f"\n\n--- EXECUTED REPOSCOPE TOOLS (LIVE RESULTS) ---\n{agent_res['tool_context']}"
+
             answer = ask_llm(SYSTEM_PROMPT, user_prompt, provider=provider)
             log.info("[%s] LLM answered %d chars", req_id, len(answer))
 
@@ -1576,19 +1619,13 @@ async def chat_stream(
                 yield _sse("tracking", ctx["tracking"])
 
             # Phase 5: Verified chat citations event
-            state = load_state()
-            local_path = state.get("local_path")
             citations = verify_citations_in_text(answer, repo_root=local_path, graph=ctx)
             yield _sse("citations", {"type": "citations", "citations": citations})
 
             # Universal Chat Actions: emit interactive action cards for matching intents
-            try:
-                from chat_actions import detect_chat_actions
-                chat_actions = detect_chat_actions(q.message, graph=ctx, current_mode=q.mode)
-                if chat_actions:
-                    yield _sse("actions", {"type": "actions", "actions": chat_actions})
-            except Exception as act_err:
-                log.warning("[%s] chat actions detection warning: %s", req_id, act_err)
+            chat_actions = agent_res.get("actions") or []
+            if chat_actions:
+                yield _sse("actions", {"type": "actions", "actions": chat_actions})
 
             yield _sse("done", {"ok": True, "req_id": req_id})
             log.info("[%s] stream complete", req_id)

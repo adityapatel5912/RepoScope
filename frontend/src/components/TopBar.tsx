@@ -142,7 +142,7 @@ export default function TopBar({
       {/* ── Center: Load Repo input ⇄ repo chip ──
           Deliberately wider than the old 340px cap: a repository URL is
           long, and the loading button must never eat into it. */}
-      <div className="flex-1 flex justify-center min-w-0 max-w-md lg:max-w-xl px-1">
+      <div className="flex-1 flex justify-center min-w-[110px] max-w-md lg:max-w-xl px-1">
         {showInput ? (
           <div className="relative w-full max-w-[480px] min-w-0">
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
@@ -204,14 +204,14 @@ export default function TopBar({
             onClick={() => setChipEditing(true)}
             title={`Loaded: ${repo} (click to change)`}
             className="
-              flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full max-w-full min-w-0
+              flex items-center gap-1.5 px-2.5 py-1.5 rounded-full max-w-full min-w-[88px]
               bg-bg-panel-alt border-[1.5px] border-border-subtle
               text-xs font-mono text-text-primary
               hover:bg-bg-panel-hover transition-colors cursor-text
             "
           >
             <span className="w-1.5 h-1.5 rounded-full bg-green-500 pulse-dot shrink-0" />
-            <span className="truncate max-w-[130px] sm:max-w-[200px] md:max-w-xs">{repo}</span>
+            <span className="truncate max-w-[100px] min-[1360px]:max-w-[200px]">{repo}</span>
           </button>
         )}
       </div>
@@ -232,13 +232,13 @@ export default function TopBar({
             "
           >
             <ShieldCheck size={11} />
-            <span className="hidden sm:inline">Local mode</span>
+            <span className="hidden min-[1360px]:inline">Local mode</span>
           </span>
         </div>
       )}
 
       {/* ── Right: mode pills + icon buttons ── */}
-      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <div className="flex items-center gap-1 shrink-0">
         {/* Connect AI agent (MCP) */}
         {onOpenHarness && (
           <button
@@ -247,10 +247,11 @@ export default function TopBar({
             onClick={onOpenHarness}
             title="Connect AI agent (MCP harness configurator)"
             aria-label="Connect AI agent"
-            className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap border-[1.5px] border-border-subtle bg-bg-panel text-text-primary hover:bg-bg-panel-alt transition-all duration-150 mr-0.5"
+            className="flex items-center gap-1.5 px-2 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap border-[1.5px] border-border-subtle bg-bg-panel text-text-primary hover:bg-bg-panel-alt transition-all duration-150"
           >
-            <Bot size={13} className="text-accent-cyan" />
-            <span className="hidden min-[640px]:inline">Connect AI agent</span>
+            <Bot size={13} className="text-accent-cyan shrink-0" />
+            <span className="hidden min-[1360px]:inline">Connect AI agent</span>
+            <span className="hidden sm:inline min-[1360px]:hidden">MCP</span>
           </button>
         )}
 
@@ -259,7 +260,7 @@ export default function TopBar({
           <div
             role="group"
             aria-label="View mode"
-            className="flex items-center rounded-lg border-[1.5px] border-border-subtle p-0.5 bg-bg-panel-alt mr-1"
+            className="flex items-center rounded-lg border-[1.5px] border-border-subtle p-0.5 bg-bg-panel-alt"
           >
             <button
               type="button"
@@ -269,13 +270,13 @@ export default function TopBar({
               aria-label="Graph view"
               onClick={() => onViewModeChange("graph")}
               className={clsx(
-                "flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-150",
+                "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold whitespace-nowrap transition-all duration-150",
                 viewMode === "graph"
                   ? "bg-text-primary text-white shadow-sm"
                   : "text-text-secondary hover:text-text-primary hover:bg-bg-panel"
               )}
             >
-              <Network size={13} />
+              <Network size={12} />
               <span>Graph</span>
             </button>
             <button
@@ -286,13 +287,13 @@ export default function TopBar({
               aria-label="Mind Map view"
               onClick={() => onViewModeChange("mindmap")}
               className={clsx(
-                "flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-150",
+                "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold whitespace-nowrap transition-all duration-150",
                 viewMode === "mindmap"
                   ? "bg-accent-cyan text-white shadow-sm"
                   : "text-text-secondary hover:text-text-primary hover:bg-bg-panel"
               )}
             >
-              <Boxes size={13} />
+              <Boxes size={12} />
               <span>Mind Map</span>
             </button>
           </div>
@@ -311,7 +312,7 @@ export default function TopBar({
                   aria-selected={mode === id}
                   onClick={() => onModeChange(id)}
                   className={clsx(
-                    "px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap border-[1.5px] border-border-subtle transition-all duration-150",
+                    "px-2 py-1 sm:py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap border-[1.5px] border-border-subtle transition-all duration-150",
                     mode === id
                       ? "bg-accent-cyan text-white shadow-sm"
                       : "bg-bg-panel text-text-primary hover:bg-bg-panel-alt"
@@ -333,24 +334,24 @@ export default function TopBar({
               title={studentMode ? "Student Mode is ON — click to exit" : "Student Mode: guided learning path + quizzes"}
               aria-pressed={studentMode}
               className={clsx(
-                "flex items-center gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap border-[1.5px] transition-all duration-150",
+                "flex items-center gap-1 px-2 py-1 sm:py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap border-[1.5px] transition-all duration-150",
                 studentMode
                   ? "bg-accent-emerald text-white border-accent-emerald shadow-sm"
                   : "bg-bg-panel text-text-primary border-border-subtle hover:bg-bg-panel-alt"
               )}
             >
               <GraduationCap size={13} />
-              <span className="hidden md:inline">Student</span>
+              <span className="hidden lg:inline">Student</span>
             </button>
           </>
         )}
 
-        {/* Live Firebase Hybrid AI Telemetry Pill + Mode Switcher (#BuildHybridAI) */}
+        {/* Live Firebase Hybrid AI Telemetry Pill + Mode Switcher */}
         {hybridEnabled && (
           <div
             data-testid="hybrid-ai-pill"
             data-nano-status={nanoStatus}
-            className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-lg border-[1.5px] border-border-subtle bg-bg-panel-alt text-[11px] font-medium shrink-0"
+            className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-lg border-[1.5px] border-border-subtle bg-bg-panel-alt text-[11px] font-medium shrink-0 leading-none"
             title={`Firebase AI Logic Hybrid Inference — Chrome Gemini Nano: ${nanoStatus}. Cloud quota remaining: ${cloudQuota.hourlyRemaining}/${cloudQuota.hourlyLimit} hr, ${cloudQuota.dailyRemaining}/${cloudQuota.dailyLimit} day.`}
           >
             {nanoStatus === "available" ? (
@@ -358,7 +359,7 @@ export default function TopBar({
             ) : (
               <Cloud size={12} className="text-accent-cyan shrink-0" />
             )}
-            <span className="hidden lg:inline font-mono text-[10px] font-semibold text-text-primary whitespace-nowrap">
+            <span className="hidden min-[1360px]:inline font-mono text-[10px] font-semibold text-text-primary whitespace-nowrap leading-none">
               {nanoStatus === "available" && hybridPref !== "cloud"
                 ? "Nano Ready"
                 : !cloudQuota.enabled
@@ -374,7 +375,7 @@ export default function TopBar({
                 setHybridPref(next);
                 setHybridPreference(next);
               }}
-              className="bg-transparent text-[10px] font-mono text-text-secondary focus:outline-none cursor-pointer"
+              className="bg-transparent text-[10px] font-mono text-text-secondary focus:outline-none cursor-pointer leading-none py-0 m-0"
             >
               <option value="auto">Auto Hybrid</option>
               <option value="on_device">On-Device Only</option>

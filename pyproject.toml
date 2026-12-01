@@ -92,6 +92,7 @@ reposcope-mcp = "mcp_server.server:main"
 package-dir = { "" = "backend", "cli" = "cli" }
 packages = ["cli", "api", "api.routers", "parsers", "mcp_server"]
 py-modules = [
+    "agent_dispatcher",
     "ai_byok",
     "arch_rules",
     "byok_manager",

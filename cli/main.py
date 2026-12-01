@@ -152,6 +152,14 @@ def run(
     if static_dir is not None:
         from fastapi.staticfiles import StaticFiles
 
+        @fastapi_app.middleware("http")
+        async def _no_cache_html(request, call_next):
+            response = await call_next(request)
+            ctype = response.headers.get("content-type", "")
+            if "text/html" in ctype or request.url.path in ("/", "/index.html"):
+                response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+            return response
+
         # Mounted LAST so the API routes — registered first — still win.
         fastapi_app.mount(
             "/",

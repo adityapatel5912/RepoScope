@@ -105,7 +105,7 @@ Set these public Vite environment variables in Vercel (see [`frontend/.env.examp
 
 Do **not** set `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` in production Vercel builds. Both `backend/main.py` and `frontend/vercel.json` include Content-Security-Policy allowances for Firebase AI Logic, App Check (`firebaseappcheck.googleapis.com` and `content-firebaseappcheck.googleapis.com`), Remote Config, and reCAPTCHA Enterprise.
 
-Note: On `feat/buildhybridai-firebase`, the project license in [`LICENSE`](../LICENSE) is **Apache-2.0**.
+Note: The project license in [`LICENSE`](../LICENSE) is **Apache-2.0**.
 
 The frontend is a static SPA. The catch-all rewrite to `/index.html` is
 required for deep links.
@@ -125,9 +125,7 @@ serve the built frontend from the CLI instead (`reposcope run .`).
 
 ## 3. Extension — Open VSX
 
-The published extension is **2.0.1**, publisher `adityapatel5912`. That
-release and the tracked `reposcope-2.0.1.vsix` predate the license change and
-remain under MIT. Do not republish 2.0.1 as source-available.
+The published extension **2.0.1** (publisher `adityapatel5912`) predated the license update and remains under MIT. Current source and new builds are licensed under **Apache-2.0**.
 
 To publish a new build under the current license, bump `version` in
 `package.json` if needed (local package is **2.8.0** -> `reposcope-2.8.0.vsix`):
@@ -144,9 +142,7 @@ npx ovsx publish reposcope-2.8.0.vsix -p "$OVSX_TOKEN"
 
 The token lives in the gitignored `.env`; never commit it. Do not paste it into
 a log or an issue. The package license is
-[`extensions/vscode/LICENSE`](../extensions/vscode/LICENSE), the RepoScope
-Source-Available License 1.0. It is not an OSI Open Source license; do not use
-an "open source" badge or claim on the listing.
+[`extensions/vscode/LICENSE`](../extensions/vscode/LICENSE) (**Apache-2.0**).
 
 ### Listing visibility
 
@@ -173,8 +169,8 @@ check. See [`VERIFICATION_CHECKLIST.md`](VERIFICATION_CHECKLIST.md).
 ## 4. Extension — VS Code Marketplace
 
 Blocked on an Azure DevOps Personal Access Token with **Marketplace
-(Manage)** scope. Extension **2.0.1** is already MIT; bump the version before
-publishing a build under the source-available terms. The command below uses
+(Manage)** scope. Extension **2.0.1** is MIT; bump the version before
+publishing a build under **Apache-2.0**. The command below uses
 **2.0.2** as the example.
 
 ```bash
@@ -257,6 +253,5 @@ have.
 - [ ] The frontend rewrite points at the right backend host.
 - [ ] The Open VSX namespace email is verified before claiming the verified
       badge.
-- [ ] The extension package includes `LICENSE` and the listing describes
-      RepoScope as source-available, not OSI Open Source.
+- [ ] The extension package includes `LICENSE` (**Apache-2.0**).
 - [ ] The commit is local; push only with explicit approval.

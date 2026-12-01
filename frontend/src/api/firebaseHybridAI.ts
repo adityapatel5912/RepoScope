@@ -1,6 +1,6 @@
 /**
  * firebaseHybridAI.ts
- * Firebase AI Logic Hybrid Inference wrapper for RepoScope (#BuildHybridAI 2026).
+ * Firebase AI Logic Hybrid Inference wrapper for RepoScope.
  *
  * Combines RepoScope's AST + PageRank graph compression (~99.8% token reduction)
  * with Firebase AI Logic (`PREFER_ON_DEVICE`, `ONLY_ON_DEVICE`, `ONLY_IN_CLOUD`)
@@ -23,7 +23,13 @@ import {
 } from "firebase/ai";
 import { fetchAndActivate, getRemoteConfig, getString } from "firebase/remote-config";
 import { getRepoMap, type RepoMapResponse } from "./analysis";
-import { verifyCitation, type CitationItem } from "./client";
+import {
+  prepareAgentTools,
+  verifyCitation,
+  type ChatAction,
+  type CitationItem,
+  type ExecutedTool,
+} from "./client";
 
 export type HybridPreference = "auto" | "on_device" | "cloud";
 export type NanoAvailability =
@@ -521,6 +527,8 @@ export interface HybridGenerationResult {
   text: string;
   telemetry: HybridTelemetry;
   citations: CitationItem[];
+  actions?: ChatAction[];
+  executedTools?: ExecutedTool[];
 }
 
 export async function runHybridPrompt(
@@ -843,12 +851,22 @@ export async function streamHybridRepoChat(
   };
 
   let loadedFromServer = false;
+  let agentActions: ChatAction[] = [];
+  let executedTools: ExecutedTool[] = [];
+  let toolContext = "";
+
   if (!handlers.previewName) {
-    try {
-      const serverMap = await getRepoMap(mapTokenBudget);
-      loadedFromServer = applyMap(serverMap);
-    } catch {
-      /* backend offline / cold start — fall back to client graph map */
+    const [mapRes, agentRes] = await Promise.all([
+      getRepoMap(mapTokenBudget).catch(() => null),
+      prepareAgentTools(mode, question, repo, handlers.signal).catch(() => null),
+    ]);
+    if (mapRes) {
+      loadedFromServer = applyMap(mapRes);
+    }
+    if (agentRes) {
+      agentActions = agentRes.actions ?? [];
+      executedTools = agentRes.executed_tools ?? [];
+      toolContext = agentRes.tool_context ?? "";
     }
   }
 
@@ -863,19 +881,27 @@ export async function streamHybridRepoChat(
     }
   }
 
-  const prompt = [
-    `You are RepoScope, an architectural code assistant analyzing repository "${repo || "local"}".`,
+  const promptParts = [
+    `You are RepoScope, an agentic architectural code assistant analyzing repository "${repo || "local"}".`,
     `Mode: ${mode}.`,
-    "Use ONLY real file paths and symbols present in the compressed AST map below (never output generic placeholder paths). Wrap every cited file and line range in backticks with a concrete line number from the map (exactFile:line).",
+    "Use ONLY real file paths and symbols present in the compressed AST map or tool results below (never output generic placeholder paths). Wrap every cited file and line range in backticks with a concrete line number (exactFile:line).",
     "",
     `--- COMPRESSED REPO MAP (${compressedTokens} tokens vs ${rawRepoTokens} raw tokens; ${reductionPct}% reduction) ---`,
     mapText,
     "--- END REPO MAP ---",
-    "",
-    `User question: ${question}`,
-  ].join("\n");
+  ];
+  if (toolContext) {
+    promptParts.push(
+      "",
+      "--- EXECUTED REPOSCOPE TOOLS (LIVE RESULTS) ---",
+      toolContext.slice(0, prefNow === "cloud" ? 5000 : 2200),
+      "--- END EXECUTED TOOLS ---"
+    );
+  }
+  promptParts.push("", `User question: ${question}`);
+  const prompt = promptParts.join("\n");
 
-  return runHybridPrompt(
+  const result = await runHybridPrompt(
     prompt,
     {
       compressedTokens: estimateTokens(prompt),
@@ -887,6 +913,11 @@ export async function streamHybridRepoChat(
       skipCitationVerify: Boolean(handlers.previewName) || handlers.skipCitationVerify,
     }
   );
+  return {
+    ...result,
+    actions: agentActions,
+    executedTools,
+  };
 }
 
 export async function explainSecurityFindingHybrid(

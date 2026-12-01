@@ -242,7 +242,7 @@ export default function TourPanel({ onHighlightNode, onTourState, request }: Pro
       </div>
 
       {/* ── Four Track Tabs ── */}
-      <div className="flex rounded-lg bg-bg-panel-alt p-1 border border-border-subtle gap-1 text-2xs">
+      <div className="flex rounded-lg bg-bg-panel-alt p-1 border border-border-subtle gap-0.5 text-2xs">
         {(
           [
             { id: "request_lifecycle", label: "Request" },
@@ -257,7 +257,7 @@ export default function TourPanel({ onHighlightNode, onTourState, request }: Pro
               setSelectedTrack(t.id);
               void generate(topic, t.id);
             }}
-            className={`flex-1 py-1 px-1 rounded-md text-[10px] font-semibold transition-all ${
+            className={`flex-1 py-1 px-1 rounded-md text-[10px] font-semibold whitespace-nowrap transition-all ${
               selectedTrack === t.id
                 ? "bg-accent-cyan text-white shadow-sm"
                 : "text-text-muted hover:text-text-primary"
@@ -275,7 +275,7 @@ export default function TourPanel({ onHighlightNode, onTourState, request }: Pro
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && generate()}
-          placeholder="e.g., auth, checkout, payment"
+          placeholder="e.g., auth, routing"
           disabled={loading}
           aria-label="Tour topic"
           className="

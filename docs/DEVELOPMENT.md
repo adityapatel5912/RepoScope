@@ -29,9 +29,7 @@ cp .env.example .env
 `reposcope-mcp` entry point. The PyPI name currently resolves to an unrelated
 older package; install from this checkout.
 
-RepoScope is source-available, not OSI Open Source. You may use and modify it
-under the terms in [`LICENSE`](../LICENSE); do not republish, distribute, or
-commercially exploit it without written permission.
+RepoScope is open-source software licensed under the **Apache License, Version 2.0** ([`LICENSE`](../LICENSE)).
 
 ## Local mode
 

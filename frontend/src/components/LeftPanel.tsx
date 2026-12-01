@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { setBYOK } from "../api/client";
 import { loadDemo } from "../api/features";
 import type { RepoLoader } from "../hooks/useRepoLoader";
@@ -141,6 +141,14 @@ export default function LeftPanel({
         : (repoInfo?.readme_length != null ? `${(repoInfo.readme_length / 1000).toFixed(1)}k` : undefined) },
   ];
 
+  const studentSectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (studentMode && !previewName) {
+      studentSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [studentMode, previewName]);
+
   return (
     <div className="w-full h-full overflow-y-auto overflow-x-hidden p-4 flex flex-col gap-4 [&>*]:shrink-0">
       {onClose && (
@@ -192,6 +200,16 @@ export default function LeftPanel({
         )}
       </Card>
 
+      {/* ── Student Mode: promoted near top when active so it is immediately visible ── */}
+      {studentMode && !previewName && (
+        <div ref={studentSectionRef} className="min-w-0">
+          <OnboardingPath
+            repo={repoInfo ? `${repoInfo.owner}/${repoInfo.repo}` : null}
+            onSelectFile={(filePath) => onHighlightNode?.(`file:${filePath}`)}
+          />
+        </div>
+      )}
+
       {/* ── Insights: cycles, unreachable symbols, central hubs ── */}
       {repoInfo && !previewName && (
         <InsightsPanel
@@ -211,11 +229,6 @@ export default function LeftPanel({
 
       {/* ── Experimental: parse a folder in the browser, upload nothing ── */}
       <LocalFolderPanel onGraph={onBrowserGraph} />
-
-      {/* ── Student Mode: guided learning path (pyramid-ranked) ── */}
-      {studentMode && !previewName && (
-        <OnboardingPath repo={repoInfo ? `${repoInfo.owner}/${repoInfo.repo}` : null} />
-      )}
 
       {/* ── Card 2 · FILE TREE (FILE 4 format) ── */}
       <FileTree rawNodes={rawNodes} />

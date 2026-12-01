@@ -14,11 +14,11 @@
 
 ![RepoScope — Hybrid AI Architecture Banner](RepoScope%20Banner.png)
 
-## Watch the `#BuildHybridAI 2026` Demo Video
+## Watch the Demo Video
 
 [![Watch RepoScope Demo on YouTube](Thumbnail.png)](https://youtu.be/zsLlan2SLMs?si=Esbc16LEIPBTud7L)
 
-> **YouTube Demo:** [Watch on YouTube](https://youtu.be/zsLlan2SLMs?si=Esbc16LEIPBTud7L) · **Live App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app) · **Local Render:** [`RepoScope_BuildHybridAI_Launch.mp4`](RepoScope_BuildHybridAI_Launch.mp4)
+> **YouTube Demo:** [Watch on YouTube](https://youtu.be/zsLlan2SLMs?si=Esbc16LEIPBTud7L) · **Live App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app) · **Local Render:** [`RepoScope_Launch_Demo.mp4`](RepoScope_Launch_Demo.mp4) · **Overview Deck:** [`RepoScope_Pitch_Deck.pdf`](RepoScope_Pitch_Deck.pdf)
 
 RepoScope builds a high-fidelity **Tree-sitter polyglot code graph** from a local workspace or remote GitHub repository, serving a single shared knowledge index across four unified interfaces:
 
@@ -119,10 +119,10 @@ Converts the code graph into an optimal reading and learning order based on dire
   - **Tier 4 (Architecture & State)**: State management, application composition root, and lifecycle hooks.
 - **Interactive Katas**: Self-evaluating architectural quizzes and code challenges with instant AST syntax verification badges (`✓ Correct!`).
 
-### 6. Architectural Guided Tours & Universal Chat Action Cards (V2.7)
+### 6. Architectural Guided Tours & Agentic AI Assistant (V2.7 - V2.8)
 - **Curated Tour Tracks**: Step-by-step interactive walkthroughs across key subsystems (`Request Lifecycle`, `Data Flow`, `Blast Radius`, `Onboarding Guide`).
 - **Voice Narration**: Integrated OpenRouter TTS audio synthesis with browser Web Speech API fallback for hands-free codebase audio guides.
-- **Universal Chat Action Cards**: Context-aware intent detection in chat conversations emitting one-click interactive action cards (`[Launch Tour]`, `[Open Security Audit]`, `[Download SARIF]`, `[Run Simulator]`).
+- **Agentic Tool Execution & Universal Action Cards**: Chat queries automatically dispatch RepoScope's deterministic tools (PR Bot, 6-Engine Security Audit, 3-Hop Impact Simulator, Graph Insights, Hotspots/Time Machine/Incidents, and Student Curriculum) via `backend/agent_dispatcher.py` across both SSE chat and Firebase Hybrid AI, emitting live tool provenance pills and one-click action cards (`[Run PR Bot]`, `[Launch Tour]`, `[Open Security Audit]`, `[Download SARIF]`, `[Switch to Mind Map]`, `[Open MCP Harness]`).
 - **VS Code `.tour` Export**: Standard CodeTour JSON export compatibility.
 
 ### 7. Interactive Architecture Scaffolder (V2.6)
@@ -417,7 +417,7 @@ Provides live CodeLens caller counts, status bar blast radius risk gauges, and a
 
 | Document | Purpose |
 |---|---|
-| [**Hackathon Submission**](docs/HACKATHON_SUBMISSION.md) | Devpost submission story (Inspiration, What it does, How we built it, Challenges, Roadmap). |
+| [**Overview Pitch Deck**](RepoScope_Pitch_Deck.pdf) | Product overview slides ([editable PPTX](RepoScope_Pitch_Deck.pptx)). |
 | [**Architectural Walkthrough**](docs/WALKTHROUGH_V2.7_V2.8.md) | Comprehensive master walkthrough covering all V2.7 and V2.8 milestones (Phases 5-14A). |
 | [**Visual Verification Gallery**](docs/SHOTS_GALLERY.md) | Catalog of all 14 high-resolution 2x Retina UI and feature screenshots. |
 | [**API Specification**](docs/API.md) | Complete OpenAPI / FastAPI endpoint contracts, schemas, and payloads. |

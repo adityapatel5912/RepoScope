@@ -77,7 +77,7 @@ export const MindMapSearch: React.FC<MindMapSearchProps> = ({
     : "";
 
   return (
-    <div className="relative flex items-center min-w-[200px] max-w-[280px]">
+    <div className="relative flex items-center min-w-[170px] max-w-[240px]">
       <label htmlFor="mindmap-search-input" className="sr-only">
         Search mind map
       </label>
@@ -90,17 +90,18 @@ export const MindMapSearch: React.FC<MindMapSearchProps> = ({
         id="mindmap-search-input"
         type="text"
         role="searchbox"
-        placeholder="Search files & symbols..."
+        placeholder="Search files..."
         value={internalVal}
         onChange={(e) => setInternalVal(e.target.value)}
         onKeyDown={handleKeyDown}
         aria-label="Search mind map by name or path"
-        className="
-          w-full pl-8 pr-16 py-1 text-xs font-mono rounded-md
+        className={`
+          w-full pl-8 py-1 text-xs font-mono rounded-md
           bg-bg-panel border-[1.5px] border-border-subtle shadow-sm
           focus:outline-none focus:ring-2 focus:ring-accent-cyan
           placeholder:text-text-muted
-        "
+          ${internalVal ? "pr-16" : "pr-3"}
+        `}
       />
 
       {/* Accessible live status for screen readers */}

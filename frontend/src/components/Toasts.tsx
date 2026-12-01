@@ -8,6 +8,7 @@ export default function Toasts() {
     <Toaster
       position="top-right"
       gutter={8}
+      containerStyle={{ top: 64, right: 16 }}
       toastOptions={{
         duration: 3000,
         style: {

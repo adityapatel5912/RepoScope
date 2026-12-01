@@ -4,7 +4,7 @@
   "description": "The code graph, in your editor. Blast radius, callers, and a live architecture map - from the same index the RepoScope canvas draws.",
   "version": "2.8.0",
   "publisher": "adityapatel5912",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/adityapatel5912/RepoScope.git"

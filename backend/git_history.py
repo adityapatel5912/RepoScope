@@ -299,12 +299,28 @@ def churn_to_api(report: ChurnReport, graph: dict | None = None) -> dict:
     }
 
 
+_BINARY_EXTS = {
+    ".mp4", ".mov", ".webm", ".mkv", ".avi", ".wav", ".mp3", ".m4a",
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".bmp", ".svg",
+    ".pdf", ".pptx", ".ppt", ".docx", ".xlsx", ".zip", ".gz", ".tar",
+    ".vsix", ".wasm", ".woff", ".woff2", ".ttf", ".eot", ".db",
+    ".sqlite", ".sqlite3", ".pyc", ".exe", ".dll", ".so", ".dylib",
+}
+_MAX_COMPLEXITY_BYTES = 512_000
+_HOTSPOTS_CACHE: dict[tuple[str, str, int], tuple[float, dict]] = {}
+_HOTSPOTS_CACHE_TTL_S = 60.0
+
+
 def compute_ast_complexity(file_path: Path) -> int:
     """Computes cyclomatic complexity proxy by counting branching nodes/tokens."""
     if not file_path.is_file():
         return 1
     ext = file_path.suffix.lower()
+    if ext in _BINARY_EXTS:
+        return 1
     try:
+        if file_path.stat().st_size > _MAX_COMPLEXITY_BYTES:
+            return 1
         if ext == ".py":
             import ast
             content = file_path.read_text(encoding="utf-8", errors="replace")
@@ -331,7 +347,17 @@ def compute_ast_complexity(file_path: Path) -> int:
 
 def compute_hotspots(repo_root: str | Path, limit: int = 100) -> dict:
     """Computes bounded churn, AST complexity, hotspot quadrant scores, and bus factor risks."""
+    import time
+
     root = Path(repo_root)
+    head_sha = (_run_git(root, ["rev-parse", "HEAD"], timeout=5) or "").strip()
+    cache_key = (str(root.resolve()), head_sha, limit)
+    cached = _HOTSPOTS_CACHE.get(cache_key)
+    if cached is not None:
+        ts, payload = cached
+        if head_sha or (time.monotonic() - ts) < _HOTSPOTS_CACHE_TTL_S:
+            return payload
+
     churn_report = collect_churn(root)
     if not churn_report.available:
         return {
@@ -348,6 +374,8 @@ def compute_hotspots(repo_root: str | Path, limit: int = 100) -> dict:
     author_totals: dict[str, int] = defaultdict(int)
 
     for path, churn in churn_report.files.items():
+        if Path(path).suffix.lower() in _BINARY_EXTS:
+            continue
         full_path = root / path
         complexity = compute_ast_complexity(full_path)
         churn_score = churn.churn_score
@@ -405,14 +433,16 @@ def compute_hotspots(repo_root: str | Path, limit: int = 100) -> dict:
         "stable": len([f for f in file_results if f["quadrant"] == "stable"]),
     }
 
-    return {
+    payload = {
         "ok": True,
         "total_files": len(file_results),
         "high_risk_hotspots": high_risk,
         "bus_factor_warnings": bus_warnings,
         "quadrant_summary": quadrant_counts,
-        "files": file_results[:50],
+        "files": file_results[: min(limit, 50) if limit > 0 else 50],
     }
+    _HOTSPOTS_CACHE[cache_key] = (time.monotonic(), payload)
+    return payload
 
 
 def compare_refs(repo_root: str | Path, ref_a: str = "HEAD~10", ref_b: str = "HEAD") -> dict:

@@ -275,7 +275,7 @@ export default function SecurityPanel({ trackingData, repo, appMode }: Props) {
             onClick={() => setTab(id)}
             className={`
               flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md
-              text-2xs font-semibold uppercase tracking-wider transition-all duration-150
+              text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap transition-all duration-150
               ${tab === id
                 ? "bg-bg-panel text-text-primary border border-border-subtle shadow-sm"
                 : "text-text-muted hover:text-text-primary"}

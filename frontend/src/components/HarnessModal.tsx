@@ -268,7 +268,7 @@ export default function HarnessModal({ localRoot, onClose }: Props) {
         data-testid="harness-modal-panel"
         onClick={(e) => e.stopPropagation()}
         className="
-          w-[1100px] max-w-[95vw] max-h-[90vh] flex flex-col outline-none
+          w-[1100px] max-w-[95vw] max-h-[calc(100vh-2rem)] flex flex-col outline-none
           rounded-2xl border border-border-strong shadow-2xl
           bg-bg-panel overflow-hidden
         "
@@ -337,7 +337,6 @@ export default function HarnessModal({ localRoot, onClose }: Props) {
               >
                 <Sparkles size={13} />
                 <span>Skills</span>
-                <span className="text-[10px] px-1 rounded bg-white/20 ml-0.5 font-mono">P4</span>
               </button>
             </div>
 

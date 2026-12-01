@@ -58,8 +58,8 @@ explicit approval.
 ## 9. VS Code Marketplace
 
 Blocked on an Azure DevOps Personal Access Token with **Marketplace (Manage)**
-scope. Extension **2.0.1** is already MIT; publish a higher version for the
-source-available terms.
+scope. Extension **2.0.1** is MIT; publish a higher version under
+Apache-2.0.
 
 - [ ] The PAT exists and is scoped correctly.
 - [ ] The extension version is bumped above 2.0.1.

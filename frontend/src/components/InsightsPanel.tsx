@@ -109,24 +109,33 @@ export default function InsightsPanel({ enabled, repoKey, onSelectNode }: Props)
             </span>
           </div>
           <ul className="flex flex-col gap-1">
-            {cycles!.slice(0, 3).map((cycle) => (
-              <li
-                key={cycle.members.join("|")}
-                className="text-[10px] text-text-secondary leading-snug"
-              >
-                <span
-                  className="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle"
-                  style={{
-                    background: cycle.crosses_layers ? "#DC2626" : "#F59E0B",
-                  }}
-                />
-                {cycle.length} nodes
-                {cycle.crosses_layers && " — crosses layers"}
-                {cycle.members[0].startsWith("file:")
-                  ? " (files)"
-                  : " (symbols)"}
-              </li>
-            ))}
+            {cycles!.slice(0, 3).map((cycle) => {
+              const names = cycle.members
+                .slice(0, 2)
+                .map((m) => m.replace(/^(file|symbol|class|func|method):/, "").split("::")[0]);
+              const label = names.join(" ⇄ ") + (cycle.length > 2 ? ` (+${cycle.length - 2})` : "");
+              return (
+                <li
+                  key={cycle.members.join("|")}
+                  className="text-[10px] text-text-secondary leading-snug min-w-0"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSelectNode?.(cycle.members[0])}
+                    title={cycle.members.join(" → ")}
+                    className="flex items-center gap-1 text-left w-full min-w-0 hover:text-accent-cyan transition-colors"
+                  >
+                    <span
+                      className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{
+                        background: cycle.crosses_layers ? "#DC2626" : "#F59E0B",
+                      }}
+                    />
+                    <span className="font-mono truncate">{label}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

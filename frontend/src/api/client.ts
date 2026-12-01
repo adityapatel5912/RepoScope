@@ -194,16 +194,62 @@ export interface CitationItem {
   preview: string;
 }
 
+export interface ExecutedTool {
+  tool: string;
+  label: string;
+  summary: string;
+}
+
 export interface ChatAction {
-  kind: "tour" | "onboarding" | "metrics" | "impact" | "pr_impact" | "security" | "scaffold" | "reverse_prompt" | string;
+  kind:
+    | "tour"
+    | "onboarding"
+    | "metrics"
+    | "impact"
+    | "pr_impact"
+    | "security"
+    | "insights"
+    | "scaffold"
+    | "reverse_prompt"
+    | "view_mode"
+    | "harness"
+    | string;
   title: string;
   description?: string;
   track?: string;
   level?: number;
   view?: string;
+  mode?: string;
+  action?: string;
   target?: string;
   pr_number?: number;
+  question?: string;
   icon?: string;
+}
+
+export interface AgentPrepareResponse {
+  ok: boolean;
+  executed_tools: ExecutedTool[];
+  tool_context: string;
+  actions: ChatAction[];
+}
+
+export async function prepareAgentTools(
+  mode: string,
+  message: string,
+  repo: string | null,
+  signal?: AbortSignal,
+): Promise<AgentPrepareResponse> {
+  const res = await fetch(`${BASE}/api/chat/agent-prepare`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Session-Id": SESSION_ID,
+    },
+    body: JSON.stringify({ mode, message, repo }),
+    signal,
+  });
+  return _json(res);
 }
 
 export interface SSECallbacks {
@@ -211,6 +257,7 @@ export interface SSECallbacks {
   onToken:     (t: string) => void;
   onTracking:  (d: unknown) => void;
   onCitations?: (citations: CitationItem[]) => void;
+  onTools?:    (tools: ExecutedTool[]) => void;
   onActions?:  (actions: ChatAction[]) => void;
   onDone:      () => void;
   onError?:    (msg: string) => void;
@@ -270,6 +317,10 @@ export async function streamChat(
         else if (event === "citations") {
           const parsed = JSON.parse(data);
           cb.onCitations?.(parsed.citations ?? []);
+        }
+        else if (event === "tools") {
+          const parsed = JSON.parse(data);
+          cb.onTools?.(parsed.tools ?? []);
         }
         else if (event === "actions") {
           const parsed = JSON.parse(data);

@@ -380,13 +380,16 @@ export default function App() {
     }
   }, [handleOpenInEditor]);
 
-  const runReversePrompt = useCallback(async (nodeId?: string | null) => {
+  const runReversePrompt = useCallback(async (nodeId?: string | null, promptMode?: string) => {
     if (promptBusy) return;
     const id = ++modalReqIdRef.current;
     setPromptBusy(true);
     try {
+      const opts: { target_node_id?: string; mode?: string } = {};
+      if (nodeId) opts.target_node_id = nodeId;
+      if (promptMode) opts.mode = promptMode;
       const { prompt } = await generateReversePrompt(
-        nodeId ? { target_node_id: nodeId } : undefined,
+        Object.keys(opts).length > 0 ? opts : undefined,
       );
       if (id !== modalReqIdRef.current) return;
       setReversePrompt(prompt);
@@ -443,36 +446,56 @@ export default function App() {
     } else if (act.kind === "pr_impact") {
       setSidebarCollapsed(false);
       persistLayout({ sidebarCollapsed: false });
-      setImpactRequest({ target: act.target ?? "main.py", ts: Date.now() });
-      if (act.pr_number) {
-        window.dispatchEvent(new CustomEvent("reposcope:select-pr", { detail: { prNumber: act.pr_number } }));
-      }
-      toast.success(`Opening Symbol-Level PR Impact${act.pr_number ? ` for PR #${act.pr_number}` : ''}`);
+      window.setTimeout(() => {
+        window.dispatchEvent(
+          new CustomEvent("reposcope:select-pr", {
+            detail: { prNumber: act.pr_number, autoRun: Boolean(act.pr_number) },
+          }),
+        );
+      }, 60);
+      toast.success(`Opening PR Bot${act.pr_number ? ` for PR #${act.pr_number}` : ""}`);
     } else if (act.kind === "onboarding") {
       setSidebarCollapsed(false);
       persistLayout({ sidebarCollapsed: false });
+      try { localStorage.setItem(STUDENT_MODE_KEY, "1"); } catch { /* ignore */ }
       setStudentMode(true);
       toast.success("Switched to Student Onboarding Mode");
     } else if (act.kind === "metrics") {
       setSidebarCollapsed(false);
       persistLayout({ sidebarCollapsed: false });
       setMode("tracking");
-      toast.success("Switched to Repository Metrics & Churn");
+      if (act.view) {
+        window.setTimeout(() => {
+          window.dispatchEvent(new CustomEvent("reposcope:tracking-view", { detail: { view: act.view } }));
+        }, 60);
+      }
+      toast.success("Switched to Repository Metrics & Tracking");
+    } else if (act.kind === "insights") {
+      setSidebarCollapsed(false);
+      persistLayout({ sidebarCollapsed: false });
+      setMode("understanding");
+      toast.success("Opened Graph Insights in sidebar");
     } else if (act.kind === "security") {
       setSidebarCollapsed(false);
       persistLayout({ sidebarCollapsed: false });
       setMode("incident");
-      if ((act as any).action === "sarif") {
+      if (act.action === "sarif") {
         window.dispatchEvent(new CustomEvent("reposcope:export-sarif"));
         toast.success("Exporting OASIS SARIF 2.1.0 Report");
       } else {
         window.dispatchEvent(new CustomEvent("reposcope:open-security-tab"));
         toast.success("Switched to 6-Engine Security Suite");
       }
+    } else if (act.kind === "view_mode") {
+      const targetView = act.view === "mindmap" ? "mindmap" : "graph";
+      setViewMode(targetView);
+      toast.success(`Switched to ${targetView === "mindmap" ? "Mind Map" : "Architecture Graph"}`);
+    } else if (act.kind === "harness") {
+      setShowHarnessModal(true);
     } else if (act.kind === "scaffold") {
       void runScaffold();
     } else if (act.kind === "reverse_prompt") {
-      void runReversePrompt(selectedNodeId);
+      void runReversePrompt(selectedNodeId, act.mode);
     }
   }, [runScaffold, runReversePrompt, selectedNodeId]);
 
@@ -545,7 +568,7 @@ export default function App() {
   const previewActive = browserPreview !== null;
 
   return (
-    <div className="relative flex flex-col h-screen overflow-hidden bg-bg-base">
+    <div className="relative flex flex-col h-screen w-screen overflow-hidden bg-bg-base">
       <Toasts />
 
       {/* Top bar — logo · load input/chip · modes · settings */}

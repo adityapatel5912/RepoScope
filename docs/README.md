@@ -9,7 +9,7 @@ historical build artifacts.
 | Document | What it covers |
 |---|---|
 | [README](../README.md) | Product overview, quick start, screenshots, verification status |
-| [v2.8 pitch deck](../RepoScope_v2.8_Pitch_Deck.pdf) | 14-slide product story; [editable PPTX](../RepoScope_v2.8_Pitch_Deck.pptx) |
+| [Overview pitch deck](../RepoScope_Pitch_Deck.pdf) | Product story slides; [editable PPTX](../RepoScope_Pitch_Deck.pptx) |
 | [Architecture](ARCHITECTURE.md) | Modules, data flow, API surface, graph layout, MCP transports |
 | [API](API.md) | Graph schema v2, health payload, and the frozen `GET /api/mindmap` contract |
 | [Features](FEATURES.md) | Every shipped feature, how to use it, and its limits |
@@ -29,7 +29,7 @@ historical build artifacts.
 | [Extension README](../extensions/vscode/README.md) | Install and use the VS Code / Cursor / VSCodium extension |
 | [Contributing](../CONTRIBUTING.md) | Development workflow and commit conventions |
 | [Code of Conduct](../CODE_OF_CONDUCT.md) | Community standards and reporting |
-| [License](../LICENSE) | RepoScope Source-Available License 1.0 |
+| [License](../LICENSE) | Apache License, Version 2.0 (Apache-2.0) |
 
 ## Reference
 

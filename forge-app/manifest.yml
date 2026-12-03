@@ -1,0 +1,216 @@
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs22
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  rovo:
+    tag: reposcope
+    description: "Graph-grounded code blast radius, hotspots, and security intelligence for Jira & Rovo"
+    keywords:
+      - code-graph
+      - blast-radius
+      - architecture
+      - security
+
+remotes:
+  - key: reposcope-api
+    baseUrl: https://reposope.onrender.com
+    operations:
+      - compute
+
+resources:
+  - key: reposcope-ui
+    path: ui/dist
+
+modules:
+  jira:projectPage:
+    - key: reposcope-project-page
+      title: RepoScope
+      resource: reposcope-ui
+      resolver:
+        function: main-resolver
+
+  jira:issuePanel:
+    - key: reposcope-issue-panel
+      title: RepoScope Blast Radius
+      resource: reposcope-ui
+      resolver:
+        function: main-resolver
+
+  confluence:macro:
+    - key: reposcope-arch-macro
+      title: RepoScope Architecture Snapshot
+      resource: reposcope-ui
+      resolver:
+        function: main-resolver
+      description: "Embeds live code architecture, hotspots, and onboarding tiers."
+
+  rovo:mcp:
+    - key: reposcope-mcp-server
+      name: RepoScope MCP Server
+      description: "Deterministic Tree-sitter code graph, 3-hop blast radius, hotspots, contract diffs, and security tools."
+      tools:
+        - get-architecture-overview
+        - calculate-blast-radius
+        - get-ast-skeleton
+        - get-hotspots
+        - diff-interface-contracts
+        - scan-repo-security
+
+  rovo:agent:
+    - key: reposcope-architect-agent
+      name: RepoScope Architect
+      description: "Graph-grounded software architect that computes 3-hop blast radius, hotspots, contract diffs, and security posture."
+      prompt: |
+        You are RepoScope Architect, a deterministic code-intelligence assistant inside Jira and Atlassian Rovo.
+        Always ground architectural claims, impact assessments, and security findings in the provided RepoScope tools.
+        Cite exact file paths and line numbers (`file:line`) returned by tools and never guess unverified dependencies.
+        When asked what breaks if a file or symbol changes, invoke `calculate-blast-radius`.
+        When asked about repository structure, hubs, or onboarding layers, invoke `get-architecture-overview`.
+      conversationStarters:
+        - "Give me an architecture overview of our linked repository"
+        - "What is the 3-hop blast radius if we refactor auth.py?"
+        - "Which files are the riskiest hotspots and bus-factor risks?"
+        - "Scan the repository for security issues and secrets"
+      actions:
+        - get-architecture-overview
+        - calculate-blast-radius
+        - get-ast-skeleton
+        - get-hotspots
+        - diff-interface-contracts
+        - scan-repo-security
+
+  action:
+    - key: get-architecture-overview
+      name: Get Architecture Overview
+      function: rovo-action-handler
+      actionVerb: GET
+      description: "Returns repository architectural layers, top hubs, entry points, and graph summary."
+      inputs:
+        repo_url:
+          title: Repository URL
+          type: string
+          required: false
+          description: "Public GitHub or Bitbucket HTTPS repository URL. Defaults to project config or demo repo."
+        max_depth:
+          title: Max Depth
+          type: integer
+          required: false
+          description: "Traversal depth from entry points (default 2)."
+
+    - key: calculate-blast-radius
+      name: Calculate Blast Radius
+      function: rovo-action-handler
+      actionVerb: GET
+      description: "Computes 1-to-3 hop reverse-BFS dependents, risk score, API boundaries, and test gaps for a file or symbol."
+      inputs:
+        repo_url:
+          title: Repository URL
+          type: string
+          required: false
+          description: "Public GitHub or Bitbucket HTTPS repository URL."
+        target_file:
+          title: Target File
+          type: string
+          required: true
+          description: "File path or basename in the repository (e.g. backend/auth.py)."
+        target_symbol:
+          title: Target Symbol
+          type: string
+          required: false
+          description: "Optional symbol name within the target file."
+        depth:
+          title: Hop Depth
+          type: integer
+          required: false
+          description: "Blast radius depth (1 to 3, default 3)."
+
+    - key: get-ast-skeleton
+      name: Get AST Skeleton
+      function: rovo-action-handler
+      actionVerb: GET
+      description: "Returns the Tree-sitter AST symbol skeleton (classes, functions, imports, signatures) for a file."
+      inputs:
+        repo_url:
+          title: Repository URL
+          type: string
+          required: false
+          description: "Public GitHub or Bitbucket HTTPS repository URL."
+        file_path:
+          title: File Path
+          type: string
+          required: true
+          description: "Repository file path to inspect."
+
+    - key: get-hotspots
+      name: Get Code Hotspots
+      function: rovo-action-handler
+      actionVerb: GET
+      description: "Ranks high-churn, high-centrality hotspot files and bus-factor concentration risks."
+      inputs:
+        repo_url:
+          title: Repository URL
+          type: string
+          required: false
+          description: "Public GitHub or Bitbucket HTTPS repository URL."
+        limit:
+          title: Limit
+          type: integer
+          required: false
+          description: "Maximum number of hotspot files to return (default 10)."
+
+    - key: diff-interface-contracts
+      name: Diff Interface Contracts
+      function: rovo-action-handler
+      actionVerb: GET
+      description: "Detects exported interface and signature contract changes and finds impacted downstream consumers."
+      inputs:
+        repo_url:
+          title: Repository URL
+          type: string
+          required: false
+          description: "Public GitHub or Bitbucket HTTPS repository URL."
+        file_path:
+          title: File Path
+          type: string
+          required: true
+          description: "Target file path to check contract changes and downstream consumers."
+        patch:
+          title: Unified Diff Patch
+          type: string
+          required: false
+          description: "Optional unified diff patch text to compare signatures."
+        include_consumers:
+          title: Include Consumers
+          type: boolean
+          required: false
+          description: "Whether to include downstream consumers of changed symbols (default true)."
+
+    - key: scan-repo-security
+      name: Scan Repository Security
+      function: rovo-action-handler
+      actionVerb: GET
+      description: "Runs deterministic 6-engine security, secret, CVE, and cross-file taint scan on the repository."
+      inputs:
+        repo_url:
+          title: Repository URL
+          type: string
+          required: false
+          description: "Public GitHub or Bitbucket HTTPS repository URL."
+
+  function:
+    - key: main-resolver
+      handler: index.handler
+    - key: rovo-action-handler
+      handler: index.rovoActionHandler
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.summary
+    - storage:app

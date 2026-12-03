@@ -409,7 +409,21 @@ Provides live CodeLens caller counts, status bar blast radius risk gauges, and a
 | **LLM & Voice** | OpenRouter → Groq → NVIDIA NIM rotation (plus BYOK), OpenRouter TTS, Web Speech API |
 | **MCP** | Official Python MCP SDK, stdio + Streamable HTTP transport |
 | **Extension** | VS Code Extension API, WebviewViewProvider, CodeLens, status bar |
-| **Deployment** | Render (API), Vercel (frontend), Open VSX (extension) |
+| **Atlassian Forge** | Forge `nodejs22`, Jira (`projectPage`, `issuePanel`), Confluence (`macro`), Rovo (`rovo:agent`, `rovo:mcp`, 6 `action` tools), Forge Remote JWT/JWKS |
+| **Deployment** | Render (API), Vercel (frontend), Atlassian Forge Cloud, Open VSX (extension) |
+
+---
+
+## Atlassian Forge & Rovo MCP (Codegeist 2026)
+
+RepoScope also ships a native Atlassian Forge app in [`forge-app/`](forge-app/manifest.yml) connected to the Python engine via Forge Remote (`/api/forge/*`):
+
+- **Jira Project Control Plane (`jira:projectPage`):** Toggle between **Code Graph (Bitbucket/GitHub)**, **Jira Work Graph** (Epics, Issues & Blockers via `/rest/api/3/search/jql`), and **Unified Jira ↔ Code Graph**, plus Hotspots/Bus Factor, Security & Taint diffs, and Onboarding Tiers.
+- **Jira Issue Blast Radius (`jira:issuePanel`):** Auto-matches files/symbols from the Jira issue, renders 3-Hop Blast Radius + Impacted Tests, and creates **Security Sub-tasks** or posts **Impact Brief Comments** in 1 click.
+- **Confluence Architecture Macro (`confluence:macro`):** Embeds live Architecture Snapshots, Hotspots, and Onboarding Tiers in RFCs and docs.
+- **Rovo Architect Agent & Atlassian MCP (`rovo:agent` + `rovo:mcp`):** Exposes 6 deterministic tools (`get-architecture-overview`, `calculate-blast-radius`, `get-ast-skeleton`, `get-hotspots`, `diff-interface-contracts`, `scan-repo-security`) designed to pair with RepoScope's 5 open-source [`SKILL.md`](.agents/skills) packs.
+
+See [`docs/FORGE_SETUP.md`](docs/FORGE_SETUP.md) for deployment, Forge installation links, and judge testing steps.
 
 ---
 
@@ -417,6 +431,7 @@ Provides live CodeLens caller counts, status bar blast radius risk gauges, and a
 
 | Document | Purpose |
 |---|---|
+| [**Forge & Codegeist 2026 Setup**](docs/FORGE_SETUP.md) | Atlassian Forge deployment, Jira/Confluence/Rovo setup, and `rovo:mcp` + `SKILL.md` guide. |
 | [**Overview Pitch Deck**](RepoScope_Pitch_Deck.pdf) | Product overview slides ([editable PPTX](RepoScope_Pitch_Deck.pptx)). |
 | [**Architectural Walkthrough**](docs/WALKTHROUGH_V2.7_V2.8.md) | Comprehensive master walkthrough covering all V2.7 and V2.8 milestones (Phases 5-14A). |
 | [**Visual Verification Gallery**](docs/SHOTS_GALLERY.md) | Catalog of all 14 high-resolution 2x Retina UI and feature screenshots. |

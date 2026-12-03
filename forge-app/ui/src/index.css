@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #f7f8f9;
+    color: #172b4d;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+}
+
+.react-flow__attribution {
+  display: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

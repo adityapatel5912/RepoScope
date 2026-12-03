@@ -6,6 +6,7 @@ counts files, and persists state for the rest of the session.
 import hashlib
 import logging
 import os
+import re
 
 from key_rotator import next_guarded_github_token
 import shutil
@@ -13,6 +14,7 @@ import stat
 import subprocess
 import tempfile
 from pathlib import Path
+from urllib.parse import urlparse
 
 from repo_tracker import load_state, save_state
 from parse_cache import SKIP_DIRS
@@ -36,6 +38,51 @@ def clear_graph_cache() -> None:
 
 # Use system temp dir for Windows compatibility
 REPO_CACHE = Path(tempfile.gettempdir()) / "reposcope"
+
+_ALLOWED_PUBLIC_GIT_HOSTS = {"github.com", "bitbucket.org"}
+_VALID_SEGMENT_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+
+
+def validate_public_git_url(url: str) -> str:
+    """Validate and normalize a public GitHub or Bitbucket repository URL."""
+    if not isinstance(url, str):
+        raise ValueError("Repository URL must be a string")
+    raw = url.strip()
+    if not raw or "?" in raw or "#" in raw:
+        raise ValueError("Invalid repository URL")
+
+    if "://" not in raw:
+        lowered = raw.lower()
+        if not lowered.startswith(("github.com/", "bitbucket.org/")):
+            raise ValueError("Repository URL must use https://github.com or https://bitbucket.org")
+        raw = f"https://{raw}"
+
+    parsed = urlparse(raw)
+    if parsed.scheme.lower() != "https":
+        raise ValueError("Only HTTPS repository URLs are allowed")
+    if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc:
+        raise ValueError("Credentials are not allowed in repository URL")
+    if parsed.params or parsed.query or parsed.fragment:
+        raise ValueError("Query strings, params, and fragments are not allowed in repository URL")
+
+    host = parsed.netloc.lower()
+    if host not in _ALLOWED_PUBLIC_GIT_HOSTS:
+        raise ValueError(f"Unsupported repository host: {host!r}")
+
+    path = parsed.path.rstrip("/")
+    if path.endswith(".git"):
+        path = path[:-4].rstrip("/")
+
+    segments = [seg for seg in path.split("/") if seg]
+    if len(segments) != 2:
+        raise ValueError("Repository URL must point to an owner/repo path")
+
+    for seg in segments:
+        if seg in {".", ".."} or not _VALID_SEGMENT_RE.fullmatch(seg):
+            raise ValueError(f"Invalid repository path segment: {seg!r}")
+
+    owner, repo = segments
+    return f"https://{host}/{owner}/{repo}"
 
 
 def _force_remove(path: Path) -> bool:
@@ -63,10 +110,8 @@ def _force_remove(path: Path) -> bool:
 
 def load_repo(url: str, user_token: str | None = None) -> dict:
     """Clone the repo, read README, count files, persist state."""
-    # Normalize protocol-less input ("github.com/owner/repo")
-    url = url.strip()
-    if not url.startswith(("http://", "https://")):
-        url = f"https://{url}"
+    # Validate and normalize public GitHub / Bitbucket HTTPS URL
+    url = validate_public_git_url(url)
 
     REPO_CACHE.mkdir(parents=True, exist_ok=True)
     h = hashlib.sha1(url.encode()).hexdigest()[:12]
@@ -85,8 +130,8 @@ def load_repo(url: str, user_token: str | None = None) -> dict:
     # Inject PAT for private repos — never log the token
     clone_url = url
     token = next_guarded_github_token(user_token)
-    if token and "github.com" in url:
-        clone_url = url.replace("https://", f"https://{token}@")
+    if token and urlparse(url).hostname == "github.com":
+        clone_url = url.replace("https://", f"https://{token}@", 1)
 
     log.info("Cloning %s into %s", url, dest)
     result = subprocess.run(

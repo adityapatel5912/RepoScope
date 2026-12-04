@@ -1,4 +1,12 @@
-import { invoke, view } from "@forge/bridge";
+import {
+  callLocalForgePreviewApi,
+  previewStorageKey,
+  readPreviewRepoConfig,
+  writePreviewRepoConfig,
+  type PreviewFetchLike,
+  type PreviewRepoConfig,
+  type StorageLike,
+} from "./surfaceRouter";
 
 export const DEFAULT_DEMO_REPO = "https://github.com/adityapatel5912/RepoScope";
 
@@ -275,7 +283,56 @@ export interface PostCommentResponse {
 }
 
 let cachedIsPreview: boolean | null = null;
-let previewStoredConfig: { repoUrl: string; defaultBranch: string } | null = null;
+const previewMemoryConfig = new Map<string, { repoUrl: string; defaultBranch: string }>();
+
+function getBrowserStorage(): StorageLike | null {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      return window.localStorage;
+    }
+  } catch {
+    // Ignore SecurityError when accessing window.localStorage.
+  }
+  return null;
+}
+
+function getPreviewConfig(projectKey?: string): PreviewRepoConfig {
+  const key = previewStorageKey(projectKey);
+  const stored = readPreviewRepoConfig(getBrowserStorage(), projectKey, DEFAULT_DEMO_REPO);
+  if (!stored.isDemoDefault) {
+    return stored;
+  }
+  const inMemory = previewMemoryConfig.get(key);
+  if (inMemory) {
+    return {
+      repoUrl: inMemory.repoUrl,
+      defaultBranch: inMemory.defaultBranch,
+      isDemoDefault: false,
+    };
+  }
+  return stored;
+}
+
+function savePreviewConfig(
+  projectKey: string | undefined,
+  input: { repoUrl?: string; defaultBranch?: string },
+): PreviewRepoConfig {
+  const key = previewStorageKey(projectKey);
+  const saved = writePreviewRepoConfig(getBrowserStorage(), projectKey, input, DEFAULT_DEMO_REPO);
+  previewMemoryConfig.set(key, {
+    repoUrl: saved.repoUrl,
+    defaultBranch: saved.defaultBranch,
+  });
+  return saved;
+}
+
+function resolvePreviewRepoUrl(explicitRepoUrl?: string, projectKey?: string): string {
+  const trimmed = (explicitRepoUrl || "").trim();
+  if (trimmed) {
+    return trimmed;
+  }
+  return getPreviewConfig(projectKey).repoUrl;
+}
 
 function isOutsideForgeIframe(): boolean {
   if (typeof window === "undefined") {
@@ -295,66 +352,160 @@ export function isWakingUpResponse(payload: unknown): boolean {
   return Boolean(payload && typeof payload === "object" && (payload as ColdStartFields).wakingUp);
 }
 
+type ForgeBridgeModule = typeof import("@forge/bridge");
+let forgeBridgePromise: Promise<ForgeBridgeModule> | null = null;
+
+function loadForgeBridge(): Promise<ForgeBridgeModule> {
+  if (!forgeBridgePromise) {
+    forgeBridgePromise = import("@forge/bridge");
+  }
+  return forgeBridgePromise;
+}
+
 /**
  * Fetches Forge Custom UI context (`moduleKey`, `projectKey`, `issueKey`), falling back
  * to a local preview context only when running outside an Atlassian Forge iframe.
  */
 export async function getForgeContext(): Promise<ForgeViewContext> {
-  try {
-    const raw = (await view.getContext()) as unknown as Record<string, unknown>;
-    const ext = (raw?.extension ?? {}) as Record<string, unknown>;
-    const project = (ext.project ?? {}) as Record<string, unknown>;
-    const issue = (ext.issue ?? {}) as Record<string, unknown>;
-    const moduleKey =
-      (typeof raw?.moduleKey === "string" && raw.moduleKey) ||
-      (typeof ext.type === "string" && ext.type) ||
-      "reposcope-project-page";
-    const issueKey = typeof issue.key === "string" ? issue.key : "";
-    const projectKey =
-      (typeof project.key === "string" && project.key) ||
-      (issueKey.includes("-") ? issueKey.split("-")[0] : "PROJ");
+  if (!isOutsideForgeIframe()) {
+    try {
+      const { view } = await loadForgeBridge();
+      const raw = (await view.getContext()) as unknown as Record<string, unknown>;
+      const ext = (raw?.extension ?? {}) as Record<string, unknown>;
+      const project = (ext.project ?? {}) as Record<string, unknown>;
+      const issue = (ext.issue ?? {}) as Record<string, unknown>;
+      const moduleKey =
+        (typeof raw?.moduleKey === "string" && raw.moduleKey) ||
+        (typeof ext.type === "string" && ext.type) ||
+        "reposcope-project-page";
+      const issueKey = typeof issue.key === "string" ? issue.key : "";
+      const projectKey =
+        (typeof project.key === "string" && project.key) ||
+        (issueKey.includes("-") ? issueKey.split("-")[0] : "PROJ");
 
-    cachedIsPreview = false;
-    return {
-      moduleKey,
-      projectKey,
-      issueKey,
-      siteUrl: typeof raw?.siteUrl === "string" ? raw.siteUrl : undefined,
-      accountId: typeof raw?.accountId === "string" ? raw.accountId : undefined,
-      isPreviewFallback: false,
-    };
-  } catch {
-    cachedIsPreview = true;
-    const params =
-      typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
-    const surfaceParam = params?.get("surface") ?? "project";
-    const moduleMap: Record<string, string> = {
-      project: "reposcope-project-page",
-      issue: "reposcope-issue-panel",
-      macro: "reposcope-arch-macro",
-    };
-    return {
-      moduleKey: moduleMap[surfaceParam] ?? "reposcope-project-page",
-      projectKey: params?.get("projectKey") || "PROJ",
-      issueKey: params?.get("issueKey") || "PROJ-42",
-      isPreviewFallback: true,
-    };
+      cachedIsPreview = false;
+      return {
+        moduleKey,
+        projectKey,
+        issueKey,
+        siteUrl: typeof raw?.siteUrl === "string" ? raw.siteUrl : undefined,
+        accountId: typeof raw?.accountId === "string" ? raw.accountId : undefined,
+        isPreviewFallback: false,
+      };
+    } catch {
+      // Fall through to local preview context when bridge cannot initialize.
+    }
   }
+
+  cachedIsPreview = true;
+  const params =
+    typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  const surfaceParam = params?.get("surface") ?? "project";
+  const moduleMap: Record<string, string> = {
+    project: "reposcope-project-page",
+    issue: "reposcope-issue-panel",
+    macro: "reposcope-arch-macro",
+  };
+  return {
+    moduleKey: moduleMap[surfaceParam] ?? "reposcope-project-page",
+    projectKey: params?.get("projectKey") || "PROJ",
+    issueKey: params?.get("issueKey") || "PROJ-42",
+    isPreviewFallback: true,
+  };
 }
 
 async function callResolver<T>(
   name: string,
   payload: Record<string, unknown>,
+  previewAction: () => T | Promise<T>,
+): Promise<T> {
+  if (isOutsideForgeIframe()) {
+    return await previewAction();
+  }
+  const { invoke } = await loadForgeBridge();
+  return (await invoke(name, payload)) as T;
+}
+
+async function fetchLocalPreviewOrFallback<T>(
+  endpoint: string,
+  body: Record<string, unknown>,
+  mergeSuccess: (data: Record<string, unknown>) => T,
+  makeBadRequest: (status: number, error: string) => T,
   previewFallback: () => T,
 ): Promise<T> {
-  try {
-    return (await invoke(name, payload)) as T;
-  } catch (err) {
-    if (isOutsideForgeIframe()) {
-      return previewFallback();
-    }
-    throw err;
+  if (typeof fetch !== "function") {
+    return previewFallback();
   }
+
+  const fetchAdapter: PreviewFetchLike = (url, init) => fetch(url, init);
+  const outcome = await callLocalForgePreviewApi<Record<string, unknown>>(
+    fetchAdapter,
+    endpoint,
+    body,
+  );
+
+  if (outcome.kind === "ok") {
+    return mergeSuccess(outcome.data);
+  }
+  if (outcome.kind === "error") {
+    return makeBadRequest(outcome.status, outcome.error);
+  }
+  return previewFallback();
+}
+
+function buildPreviewJiraIssues(projectKey: string): Array<Record<string, unknown>> {
+  return [
+    {
+      key: `${projectKey}-1`,
+      summary: "Harden auth verification and 3-hop blast radius pipeline",
+      description:
+        "Audit verify_forge_token in backend/forge_auth.py along with main.py, app.py, and src/index.ts entrypoints.",
+      status: "In Progress",
+      issue_type: "Story",
+      parent_key: null,
+      links: [{ type: "blocks", target_key: `${projectKey}-42` }],
+    },
+    {
+      key: `${projectKey}-42`,
+      summary: "Refactor compute_blast_radius in impact_analyzer.py",
+      description:
+        "Review reverse-BFS traversal in backend/impact_analyzer.py and backend/graph_utils.py for downstream impact scoring.",
+      status: "In Progress",
+      issue_type: "Task",
+      parent_key: `${projectKey}-1`,
+      links: [{ type: "relates_to", target_key: `${projectKey}-43` }],
+    },
+    {
+      key: `${projectKey}-43`,
+      summary: "Tighten cross-file taint & injection checks in security_scanner.py",
+      description:
+        "Verify taint sinks across backend/security_scanner.py and backend/taint.py before release.",
+      status: "To Do",
+      issue_type: "Sub-task",
+      parent_key: `${projectKey}-42`,
+      links: [],
+    },
+    {
+      key: `${projectKey}-44`,
+      summary: "Validate /api/forge/* router contracts and FastAPI endpoints",
+      description:
+        "Check backend/api/routers/forge.py, fastapi/applications.py, routing.py, and forge-app/src/index.ts handlers.",
+      status: "In Review",
+      issue_type: "Bug",
+      parent_key: `${projectKey}-1`,
+      links: [],
+    },
+    {
+      key: `${projectKey}-45`,
+      summary: "Document Forge bridge & project config persistence",
+      description:
+        "Keep forge-app/src/remote.ts, forge-app/ui/src/bridge.ts, package.json, and README.md synchronized.",
+      status: "To Do",
+      issue_type: "Task",
+      parent_key: null,
+      links: [{ type: "relates_to", target_key: `${projectKey}-44` }],
+    },
+  ];
 }
 
 // ── Local Browser Preview Fixtures (only used outside Forge iframe) ─────────
@@ -546,12 +697,16 @@ export async function getProjectConfig(projectKey?: string): Promise<ProjectConf
   return callResolver<ProjectConfigResponse>(
     "getProjectConfig",
     projectKey ? { projectKey } : {},
-    () => ({
-      projectKey: projectKey || "PROJ",
-      repoUrl: previewStoredConfig?.repoUrl || DEFAULT_DEMO_REPO,
-      defaultBranch: previewStoredConfig?.defaultBranch || "main",
-      isDemoDefault: !previewStoredConfig,
-    }),
+    () => {
+      const resolvedKey = (projectKey || "").trim() || "PROJ";
+      const cfg = getPreviewConfig(resolvedKey);
+      return {
+        projectKey: resolvedKey,
+        repoUrl: cfg.repoUrl,
+        defaultBranch: cfg.defaultBranch,
+        isDemoDefault: cfg.isDemoDefault,
+      };
+    },
   );
 }
 
@@ -564,15 +719,16 @@ export async function saveProjectConfig(input: {
     "saveProjectConfig",
     input,
     () => {
-      previewStoredConfig = {
-        repoUrl: input.repoUrl || DEFAULT_DEMO_REPO,
-        defaultBranch: input.defaultBranch || "main",
-      };
+      const resolvedKey = (input.projectKey || "").trim() || "PROJ";
+      const saved = savePreviewConfig(resolvedKey, {
+        repoUrl: input.repoUrl,
+        defaultBranch: input.defaultBranch,
+      });
       return {
-        projectKey: input.projectKey || "PROJ",
-        repoUrl: previewStoredConfig.repoUrl,
-        defaultBranch: previewStoredConfig.defaultBranch,
-        isDemoDefault: false,
+        projectKey: resolvedKey,
+        repoUrl: saved.repoUrl,
+        defaultBranch: saved.defaultBranch,
+        isDemoDefault: saved.isDemoDefault,
       };
     },
   );
@@ -586,11 +742,33 @@ export async function getProjectOverview(input: {
   return callResolver<ProjectOverviewResponse>(
     "getProjectOverview",
     input,
-    () =>
-      previewProjectOverview(
-        input.repoUrl || previewStoredConfig?.repoUrl || DEFAULT_DEMO_REPO,
-        input.projectKey || "PROJ",
-      ),
+    () => {
+      const projectKey = (input.projectKey || "").trim() || "PROJ";
+      const repoUrl = resolvePreviewRepoUrl(input.repoUrl, projectKey);
+      return fetchLocalPreviewOrFallback<ProjectOverviewResponse>(
+        "/api/forge/project/overview",
+        {
+          repo_url: repoUrl,
+          force_refresh: Boolean(input.forceRefresh),
+        },
+        (data) => ({
+          ...(data as Partial<ProjectOverviewResponse>),
+          ok: typeof data.ok === "boolean" ? data.ok : true,
+          projectKey,
+          repoUrl:
+            typeof data.repo_url === "string" && data.repo_url ? data.repo_url : repoUrl,
+        }),
+        (status, error) => ({
+          ok: false,
+          wakingUp: false,
+          status,
+          error,
+          projectKey,
+          repoUrl,
+        }),
+        () => previewProjectOverview(repoUrl, projectKey),
+      );
+    },
   );
 }
 
@@ -599,101 +777,153 @@ export async function getIssueImpact(input: {
   projectKey?: string;
   repoUrl?: string;
   targetFile?: string | null;
+  issueSummary?: string;
+  issueDescription?: string;
 }): Promise<IssueImpactResponse> {
   return callResolver<IssueImpactResponse>(
     "getIssueImpact",
     input,
     () => {
+      const projectKey = (input.projectKey || "").trim() || "PROJ";
+      const issueKey = (input.issueKey || "").trim() || `${projectKey}-42`;
+      const repoUrl = resolvePreviewRepoUrl(input.repoUrl, projectKey);
+      const issueSummary =
+        (input.issueSummary ?? "").trim() ||
+        "Refactor compute_blast_radius in impact_analyzer.py";
+      const issueDescription =
+        (input.issueDescription ?? "").trim() ||
+        "Audit 3-hop reverse-BFS blast radius and downstream API boundaries for compute_blast_radius in backend/impact_analyzer.py and backend/api/routers/forge.py.";
       const target = input.targetFile || "backend/impact_analyzer.py";
-      return {
-        ok: true,
-        projectKey: input.projectKey || "PROJ",
-        issueKey: input.issueKey || "PROJ-42",
-        issueSummary: "Refactor compute_blast_radius in impact_analyzer.py",
-        repoUrl: input.repoUrl || previewStoredConfig?.repoUrl || DEFAULT_DEMO_REPO,
-        matched_target: `file:${target}`,
-        candidate_files: [
-          "backend/impact_analyzer.py",
-          "backend/api/routers/forge.py",
-          "backend/graph_utils.py",
-        ],
-        blast_radius: {
-          target: { id: `file:${target}`, label: target, file: target, type: "file" },
-          risk_score: 7,
-          risk_level: "high",
-          total_impacted: 3,
-          hops: [
-            {
-              hop: 1,
-              label: "Direct Impacts (Hop 1)",
-              nodes: [
-                {
-                  id: "file:backend/api/routers/forge.py",
-                  label: "forge.py",
-                  file: "backend/api/routers/forge.py",
-                  type: "file",
-                },
-              ],
-            },
-            {
-              hop: 2,
-              label: "Secondary Dependents (Hop 2)",
-              nodes: [
-                {
-                  id: "file:backend/api/__init__.py",
-                  label: "__init__.py",
-                  file: "backend/api/__init__.py",
-                  type: "file",
-                },
-              ],
-            },
-            {
-              hop: 3,
-              label: "Deep Transitive (Hop 3)",
-              nodes: [
-                {
-                  id: "file:backend/main.py",
-                  label: "main.py",
-                  file: "backend/main.py",
-                  type: "file",
-                },
-              ],
-            },
-          ],
-          api_boundaries: [
-            {
-              id: "file:backend/api/routers/forge.py",
-              label: "/api/forge/issue/impact",
-              file: "backend/api/routers/forge.py",
-              type: "api_boundary",
-            },
-          ],
-          test_gaps: [],
-          suggested_tests: ["backend/tests/test_forge_router.py"],
-          score_breakdown: {
-            direct_callers: 1,
-            transitive_callers: 2,
-            api_boundaries: 1,
-            test_gaps: 0,
-            raw_score: 10,
-            normalized_score: 7,
-          },
+
+      return fetchLocalPreviewOrFallback<IssueImpactResponse>(
+        "/api/forge/issue/impact",
+        {
+          repo_url: repoUrl,
+          issue_summary: issueSummary,
+          issue_description: issueDescription,
+          ...(input.targetFile ? { target_file: input.targetFile } : {}),
         },
-        security_flags: [
-          {
-            type: "TAINT",
-            engine: "cross_file_taint",
-            severity: "medium",
-            file: "backend/api/routers/forge.py",
-            line: 731,
-            cwe: "CWE-20",
-            detail: "Validate repo_url scheme before invoking subprocess git clone.",
-            suggestion: "Ensure forge_repo_pool enforces HTTPS GitHub/Bitbucket allowlist.",
+        (data) => ({
+          matched_target: null,
+          candidate_files: [],
+          blast_radius: null,
+          security_flags: [],
+          impacted_files: [],
+          ...(data as Partial<IssueImpactResponse>),
+          ok: typeof data.ok === "boolean" ? data.ok : true,
+          projectKey,
+          issueKey,
+          issueSummary,
+          repoUrl:
+            typeof data.repo_url === "string" && data.repo_url ? data.repo_url : repoUrl,
+        }),
+        (status, error) => ({
+          ok: false,
+          wakingUp: false,
+          status,
+          error,
+          projectKey,
+          issueKey,
+          issueSummary,
+          repoUrl,
+          matched_target: null,
+          candidate_files: [],
+          blast_radius: null,
+          security_flags: [],
+          impacted_files: [],
+          narrative: null,
+        }),
+        () => ({
+          ok: true,
+          projectKey,
+          issueKey,
+          issueSummary,
+          repoUrl,
+          matched_target: `file:${target}`,
+          candidate_files: [
+            "backend/impact_analyzer.py",
+            "backend/api/routers/forge.py",
+            "backend/graph_utils.py",
+          ],
+          blast_radius: {
+            target: { id: `file:${target}`, label: target, file: target, type: "file" },
+            risk_score: 7,
+            risk_level: "high",
+            total_impacted: 3,
+            hops: [
+              {
+                hop: 1,
+                label: "Direct Impacts (Hop 1)",
+                nodes: [
+                  {
+                    id: "file:backend/api/routers/forge.py",
+                    label: "forge.py",
+                    file: "backend/api/routers/forge.py",
+                    type: "file",
+                  },
+                ],
+              },
+              {
+                hop: 2,
+                label: "Secondary Dependents (Hop 2)",
+                nodes: [
+                  {
+                    id: "file:backend/api/__init__.py",
+                    label: "__init__.py",
+                    file: "backend/api/__init__.py",
+                    type: "file",
+                  },
+                ],
+              },
+              {
+                hop: 3,
+                label: "Deep Transitive (Hop 3)",
+                nodes: [
+                  {
+                    id: "file:backend/main.py",
+                    label: "main.py",
+                    file: "backend/main.py",
+                    type: "file",
+                  },
+                ],
+              },
+            ],
+            api_boundaries: [
+              {
+                id: "file:backend/api/routers/forge.py",
+                label: "/api/forge/issue/impact",
+                file: "backend/api/routers/forge.py",
+                type: "api_boundary",
+              },
+            ],
+            test_gaps: [],
+            suggested_tests: ["backend/tests/test_forge_router.py"],
+            score_breakdown: {
+              direct_callers: 1,
+              transitive_callers: 2,
+              api_boundaries: 1,
+              test_gaps: 0,
+              raw_score: 10,
+              normalized_score: 7,
+            },
           },
-        ],
-        impacted_files: [target, "backend/api/routers/forge.py", "backend/main.py"],
-        narrative: "Changing impact_analyzer.py directly impacts /api/forge/* endpoints and main.py.",
-      };
+          security_flags: [
+            {
+              type: "TAINT",
+              engine: "cross_file_taint",
+              severity: "medium",
+              file: "backend/api/routers/forge.py",
+              line: 731,
+              cwe: "CWE-20",
+              detail: "Validate repo_url scheme before invoking subprocess git clone.",
+              suggestion: "Ensure forge_repo_pool enforces HTTPS GitHub/Bitbucket allowlist.",
+            },
+          ],
+          impacted_files: [target, "backend/api/routers/forge.py", "backend/main.py"],
+          narrative:
+            "Changing impact_analyzer.py directly impacts /api/forge/* endpoints and main.py.",
+        }),
+      );
     },
   );
 }
@@ -708,11 +938,39 @@ export async function getGraph(input: {
   return callResolver<GraphResponse>(
     "getGraph",
     input,
-    () =>
-      previewGraph(
-        input.repoUrl || previewStoredConfig?.repoUrl || DEFAULT_DEMO_REPO,
-        input.projectKey || "PROJ",
-      ),
+    () => {
+      const projectKey = (input.projectKey || "").trim() || "PROJ";
+      const repoUrl = resolvePreviewRepoUrl(input.repoUrl, projectKey);
+      const mode: "graph" | "mindmap" = input.mode === "mindmap" ? "mindmap" : "graph";
+
+      return fetchLocalPreviewOrFallback<GraphResponse>(
+        "/api/forge/graph",
+        {
+          repo_url: repoUrl,
+          mode,
+          include_symbols: input.includeSymbols !== false,
+          ...(typeof input.maxNodes === "number" ? { max_nodes: input.maxNodes } : {}),
+        },
+        (data) => ({
+          ...(data as Partial<GraphResponse>),
+          ok: typeof data.ok === "boolean" ? data.ok : true,
+          projectKey,
+          repoUrl:
+            typeof data.repo_url === "string" && data.repo_url ? data.repo_url : repoUrl,
+          mode: data.mode === "mindmap" ? "mindmap" : "graph",
+        }),
+        (status, error) => ({
+          ok: false,
+          wakingUp: false,
+          status,
+          error,
+          projectKey,
+          repoUrl,
+          mode,
+        }),
+        () => previewGraph(repoUrl, projectKey),
+      );
+    },
   );
 }
 
@@ -723,11 +981,38 @@ export async function getJiraCodeGraph(input: {
   return callResolver<JiraCodeGraphResponse>(
     "getJiraCodeGraph",
     input,
-    () =>
-      previewJiraGraph(
-        input.repoUrl || previewStoredConfig?.repoUrl || DEFAULT_DEMO_REPO,
-        input.projectKey || "PROJ",
-      ),
+    () => {
+      const projectKey = (input.projectKey || "").trim() || "PROJ";
+      const repoUrl = resolvePreviewRepoUrl(input.repoUrl, projectKey);
+      const sampleIssues = buildPreviewJiraIssues(projectKey);
+
+      return fetchLocalPreviewOrFallback<JiraCodeGraphResponse>(
+        "/api/forge/jira/graph",
+        {
+          repo_url: repoUrl,
+          project_key: projectKey,
+          issues: sampleIssues,
+        },
+        (data) => ({
+          ...(data as Partial<JiraCodeGraphResponse>),
+          ok: typeof data.ok === "boolean" ? data.ok : true,
+          projectKey,
+          repoUrl:
+            typeof data.repo_url === "string" && data.repo_url ? data.repo_url : repoUrl,
+          issueCount: sampleIssues.length,
+        }),
+        (status, error) => ({
+          ok: false,
+          wakingUp: false,
+          status,
+          error,
+          projectKey,
+          repoUrl,
+          issueCount: sampleIssues.length,
+        }),
+        () => previewJiraGraph(repoUrl, projectKey),
+      );
+    },
   );
 }
 
@@ -739,45 +1024,76 @@ export async function getSecurityScan(input: {
   return callResolver<SecurityScanResponse>(
     "getSecurityScan",
     input,
-    () => ({
-      ok: true,
-      projectKey: input.projectKey || "PROJ",
-      repoUrl: input.repoUrl || previewStoredConfig?.repoUrl || DEFAULT_DEMO_REPO,
-      include_taint: input.includeTaint !== false,
-      total_flags: 1,
-      summary: {
-        total: 1,
-        critical: 0,
-        high: 1,
-        medium: 0,
-        low: 0,
-        by_engine: {
-          cross_file_taint: 0,
-          secrets_entropy: 0,
-          dependency_cve: 0,
-          injection_sinks: 1,
-          insecure_config: 0,
-          auth_bypass: 0,
-        },
-      },
-      flags: [
+    () => {
+      const projectKey = (input.projectKey || "").trim() || "PROJ";
+      const repoUrl = resolvePreviewRepoUrl(input.repoUrl, projectKey);
+      const includeTaint = input.includeTaint !== false;
+
+      return fetchLocalPreviewOrFallback<SecurityScanResponse>(
+        "/api/forge/security",
         {
-          type: "INJECTION",
-          engine: "injection_sinks",
-          severity: "high",
-          file: "backend/sample.py",
-          line: 42,
-          cwe: "CWE-89",
-          detail: "Dynamic SQL string interpolation detected.",
-          suggestion: "Use parameterized SQL bindings instead of f-strings.",
-          patch_preview: {
-            ok: true,
-            explanation: "Replace string interpolation with parameterized query.",
-            diff: "--- a/backend/sample.py\n+++ b/backend/sample.py\n@@ -40,3 +40,3 @@\n-cursor.execute(f\"SELECT * FROM users WHERE id = {user_id}\")\n+cursor.execute(\"SELECT * FROM users WHERE id = %s\", (user_id,))",
-          },
+          repo_url: repoUrl,
+          include_taint: includeTaint,
         },
-      ],
-    }),
+        (data) => ({
+          ...(data as Partial<SecurityScanResponse>),
+          ok: typeof data.ok === "boolean" ? data.ok : true,
+          projectKey,
+          repoUrl:
+            typeof data.repo_url === "string" && data.repo_url ? data.repo_url : repoUrl,
+          include_taint:
+            typeof data.include_taint === "boolean" ? data.include_taint : includeTaint,
+        }),
+        (status, error) => ({
+          ok: false,
+          wakingUp: false,
+          status,
+          error,
+          projectKey,
+          repoUrl,
+          include_taint: includeTaint,
+        }),
+        () => ({
+          ok: true,
+          projectKey,
+          repoUrl,
+          include_taint: includeTaint,
+          total_flags: 1,
+          summary: {
+            total: 1,
+            critical: 0,
+            high: 1,
+            medium: 0,
+            low: 0,
+            by_engine: {
+              cross_file_taint: 0,
+              secrets_entropy: 0,
+              dependency_cve: 0,
+              injection_sinks: 1,
+              insecure_config: 0,
+              auth_bypass: 0,
+            },
+          },
+          flags: [
+            {
+              type: "INJECTION",
+              engine: "injection_sinks",
+              severity: "high",
+              file: "backend/sample.py",
+              line: 42,
+              cwe: "CWE-89",
+              detail: "Dynamic SQL string interpolation detected.",
+              suggestion: "Use parameterized SQL bindings instead of f-strings.",
+              patch_preview: {
+                ok: true,
+                explanation: "Replace string interpolation with parameterized query.",
+                diff: "--- a/backend/sample.py\n+++ b/backend/sample.py\n@@ -40,3 +40,3 @@\n-cursor.execute(f\"SELECT * FROM users WHERE id = {user_id}\")\n+cursor.execute(\"SELECT * FROM users WHERE id = %s\", (user_id,))",
+              },
+            },
+          ],
+        }),
+      );
+    },
   );
 }
 

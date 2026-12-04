@@ -17,7 +17,12 @@ from urllib.parse import urlparse
 
 from graph_builder import build_graph_from_repo
 from key_rotator import next_guarded_github_token
-from repo_loader import REPO_CACHE, _force_remove, validate_public_git_url
+from repo_loader import (
+    REPO_CACHE,
+    _force_remove,
+    git_clone_with_tls_fallback,
+    validate_public_git_url,
+)
 
 log = logging.getLogger("reposcope.forge_repo_pool")
 
@@ -34,16 +39,19 @@ def _clone_shallow(url: str, dest: Path) -> None:
     """Shallow-clone a validated git URL with depth=20, redacting any token."""
     clone_url = url
     token: str | None = None
-    if urlparse(url).hostname == "github.com":
+    is_github = urlparse(url).hostname == "github.com"
+    if is_github:
         token = next_guarded_github_token()
         if token:
             clone_url = url.replace("https://", f"https://{token}@", 1)
 
     dest.parent.mkdir(parents=True, exist_ok=True)
-    result = subprocess.run(
-        ["git", "clone", "--depth=20", clone_url, str(dest)],
-        capture_output=True,
-        text=True,
+    result = git_clone_with_tls_fallback(
+        clone_url,
+        dest,
+        depth=20,
+        runner=subprocess.run,
+        filter_blobs=is_github,
     )
     if result.returncode != 0:
         safe_err = result.stderr.replace(token, "***") if token else result.stderr

@@ -98,11 +98,30 @@ Forge Remote (Render Free Tier: Python FastAPI `backend/`)
 
 ---
 
-## Local Development & Verification
+## Local Testing & Verification (Zero Deployment)
+
+Run the Forge Custom UI locally against your live local FastAPI backend (the Vite dev server on `:5175` proxies `/api/forge/*` to `http://127.0.0.1:8000` when opened outside a Forge iframe):
+
+```powershell
+# Terminal 1: FastAPI backend with Forge dev auth bypass
+$env:FORGE_DEV_BYPASS = "1"
+$env:ENVIRONMENT = "development"
+cd backend
+C:\Python314\python.exe -m uvicorn main:app --reload --port 8000
+
+# Terminal 2: Forge Custom UI dev server
+cd forge-app\ui
+npm run dev
+```
+
+Preview each surface directly in your browser:
+- **Jira Project Page:** `http://localhost:5175/?surface=project`
+- **Jira Issue Panel:** `http://localhost:5175/?surface=issue`
+- **Confluence Macro:** `http://localhost:5175/?surface=macro`
 
 ```bash
-# Backend Forge + Health tests
-C:\Users\Admin\AppData\Local\Programs\Python\Python312\python.exe -m pytest backend/tests/test_forge_auth.py backend/tests/test_forge_repo_pool.py backend/tests/test_forge_repo_url_audit.py backend/tests/test_forge_router.py backend/tests/test_health.py -v
+# Full backend pytest suite (Python 3.14 with Tree-sitter + SciPy)
+C:\Python314\python.exe -m pytest backend/tests/ -v
 
 # Forge resolvers, manifest helpers & UI tests
 cd forge-app
@@ -111,3 +130,5 @@ npm run build && npm run typecheck && npm test
 # Custom UI bundle
 cd ui && npm run build
 ```
+
+For your demo video recording script and scene breakdown, see [`docs/CODEGEIST_DEMO_SHOTLIST.md`](CODEGEIST_DEMO_SHOTLIST.md).

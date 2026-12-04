@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertOctagon,
   BookOpen,
@@ -47,8 +47,8 @@ const SAMPLE_PRESETS: Array<{ label: string; url: string; host: string }> = [
     host: "GitHub",
   },
   {
-    label: "Sample: Forge Starter (Bitbucket)",
-    url: "https://bitbucket.org/atlassian/forge-starter-app",
+    label: "Sample: Atlassian Connect (Bitbucket)",
+    url: "https://bitbucket.org/atlassian/atlassian-connect-express",
     host: "Bitbucket",
   },
 ];
@@ -128,9 +128,11 @@ export const ProjectControlPlane: React.FC<ProjectControlPlaneProps> = ({ ctx })
   const [engineFilter, setEngineFilter] = useState<string>("all");
   const [parentIssueKey, setParentIssueKey] = useState<string>(`${ctx.projectKey || "PROJ"}-1`);
   const [subtaskStatus, setSubtaskStatus] = useState<string | null>(null);
+  const loadSeqRef = useRef(0);
 
   const loadOverviewAndGraphs = useCallback(
     async (targetRepoUrl: string, forceRefresh = false) => {
+      const seq = ++loadSeqRef.current;
       setErrorBanner(null);
       setLoadingOverview(true);
       setLoadingGraph(true);
@@ -141,6 +143,8 @@ export const ProjectControlPlane: React.FC<ProjectControlPlaneProps> = ({ ctx })
           getGraph({ projectKey: ctx.projectKey, repoUrl: targetRepoUrl, mode: "graph", includeSymbols: true }),
           getJiraCodeGraph({ projectKey: ctx.projectKey, repoUrl: targetRepoUrl }),
         ]);
+
+        if (seq !== loadSeqRef.current) return;
 
         const wakingRes = [ovRes, cgRes, jgRes].find((r) => isWakingUpResponse(r));
         if (wakingRes) {
@@ -166,10 +170,13 @@ export const ProjectControlPlane: React.FC<ProjectControlPlaneProps> = ({ ctx })
           setJiraGraph(jgRes);
         }
       } catch (err) {
+        if (seq !== loadSeqRef.current) return;
         setErrorBanner(err instanceof Error ? err.message : "Failed to load project analysis.");
       } finally {
-        setLoadingOverview(false);
-        setLoadingGraph(false);
+        if (seq === loadSeqRef.current) {
+          setLoadingOverview(false);
+          setLoadingGraph(false);
+        }
       }
     },
     [ctx.projectKey],

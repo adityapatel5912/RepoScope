@@ -89,13 +89,15 @@ class SecurityScanRequest(BaseModel):
 
 
 async def _load_repo(repo_url: str, force_refresh: bool = False) -> PooledRepo:
-    """Load or reuse a pooled repository, mapping invalid URLs to HTTP 400."""
+    """Load or reuse a pooled repository, mapping invalid URLs to 400 and clone errors to 422."""
     try:
         return await asyncio.to_thread(
             forge_pool.get_or_load, repo_url, force_refresh=force_refresh
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 def _node_file_path(node: dict[str, Any]) -> str:

@@ -108,6 +108,42 @@ def _force_remove(path: Path) -> bool:
     return not path.exists()
 
 
+def git_clone_with_tls_fallback(
+    clone_url: str,
+    dest: Path,
+    depth: int = 50,
+    runner=None,
+    filter_blobs: bool = False,
+) -> subprocess.CompletedProcess:
+    """Shallow-clone `clone_url` into `dest`, retrying with OpenSSL CA bundle on Windows Schannel root errors."""
+    run_fn = runner or subprocess.run
+
+    def _run_once(use_openssl: bool, use_filter: bool) -> subprocess.CompletedProcess:
+        cmd = ["git"]
+        if use_openssl:
+            cmd.extend(["-c", "http.sslBackend=openssl"])
+        cmd.extend(["clone", f"--depth={depth}"])
+        if use_filter:
+            cmd.append("--filter=blob:limit=1m")
+        cmd.extend([clone_url, str(dest)])
+        return run_fn(cmd, capture_output=True, text=True)
+
+    result = _run_once(use_openssl=False, use_filter=filter_blobs)
+    stderr = result.stderr or ""
+    if result.returncode != 0 and filter_blobs and ("filter" in stderr.lower() or "does not support" in stderr.lower()):
+        _force_remove(dest)
+        result = _run_once(use_openssl=False, use_filter=False)
+        stderr = result.stderr or ""
+    if result.returncode != 0 and ("SEC_E_UNTRUSTED_ROOT" in stderr or "schannel:" in stderr):
+        _force_remove(dest)
+        result = _run_once(use_openssl=True, use_filter=filter_blobs)
+        stderr = result.stderr or ""
+        if result.returncode != 0 and filter_blobs and ("filter" in stderr.lower() or "does not support" in stderr.lower()):
+            _force_remove(dest)
+            result = _run_once(use_openssl=True, use_filter=False)
+    return result
+
+
 def load_repo(url: str, user_token: str | None = None) -> dict:
     """Clone the repo, read README, count files, persist state."""
     # Validate and normalize public GitHub / Bitbucket HTTPS URL
@@ -134,11 +170,7 @@ def load_repo(url: str, user_token: str | None = None) -> dict:
         clone_url = url.replace("https://", f"https://{token}@", 1)
 
     log.info("Cloning %s into %s", url, dest)
-    result = subprocess.run(
-        ["git", "clone", "--depth=50", clone_url, str(dest)],
-        capture_output=True,
-        text=True,
-    )
+    result = git_clone_with_tls_fallback(clone_url, dest, depth=50)
     if result.returncode != 0:
         # Strip any token from error message before raising
         safe_err = result.stderr.replace(token or "", "***") if token else result.stderr

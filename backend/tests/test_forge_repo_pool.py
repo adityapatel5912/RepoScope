@@ -221,3 +221,27 @@ def test_repo_pool_clear_and_no_global_state_mutation(tmp_path, monkeypatch):
     pool.clear()
     assert len(pool._entries) == 0
     assert not Path(loaded.local_path).exists()
+
+
+def test_clone_shallow_retries_with_openssl_on_schannel_error(tmp_path, monkeypatch):
+    recorded_cmds = []
+
+    def fake_run(cmd, capture_output=True, text=True):
+        recorded_cmds.append(cmd)
+        if len(recorded_cmds) == 1:
+            return subprocess.CompletedProcess(
+                cmd,
+                128,
+                "",
+                "fatal: unable to access 'https://github.com/org/repo/': schannel: SEC_E_UNTRUSTED_ROOT (0x80090325)",
+            )
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(pool_mod, "next_guarded_github_token", lambda: None)
+    monkeypatch.setattr(pool_mod.subprocess, "run", fake_run)
+
+    dest = tmp_path / "schannel_retry"
+    pool_mod._clone_shallow("https://github.com/org/repo", dest)
+    assert len(recorded_cmds) == 2
+    assert recorded_cmds[0][:3] == ["git", "clone", "--depth=20"]
+    assert recorded_cmds[1][:5] == ["git", "-c", "http.sslBackend=openssl", "clone", "--depth=20"]

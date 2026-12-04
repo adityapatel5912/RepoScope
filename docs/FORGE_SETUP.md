@@ -2,6 +2,12 @@
 
 RepoScope brings deterministic polyglot **Tree-sitter code graphs**, **3-hop blast radius simulation**, **Jira Work ↔ Code cross-link graphs**, **6-engine security + taint auditing**, and **Rovo Agent / Atlassian MCP (`rovo:mcp`) tools** natively into Jira and Confluence on a **100% free (`\$0`) stack**.
 
+> **Codegeist 2026 Presentation:** [`RepoScope_Codegeist_2026_Deck.pdf`](../RepoScope_Codegeist_2026_Deck.pdf) ([editable PPTX](../RepoScope_Codegeist_2026_Deck.pptx))
+
+![RepoScope for Atlassian — Graph-Grounded Forge Architecture](../forge-architecture.png)
+
+![RepoScope Jira-to-Code 3-Hop Blast Radius & 99.8% Context Savings](../jira-blast-radius-hero.png)
+
 ---
 
 ## Architecture & $0 Deployment Topology
@@ -27,7 +33,7 @@ Forge Remote & FastAPI Backend (Render Free: https://reposope.onrender.com)
 ### 3-Part Free ($0) Deployment Topology
 
 1. **Main Web App (Vercel Project #1 — `repo-scope`):** [`frontend/`](../frontend/vercel.json) deployed at `https://repo-scope-nu.vercel.app`, proxying `/api/*` to Render.
-2. **Forge Custom UI & Standalone Preview (Atlassian Forge Cloud + Vercel Project #2 — `reposcope-forge`):** `forge-app/ui/` hosted natively inside Atlassian Forge for Jira/Confluence/Rovo (`forge deploy`), plus a standalone Vercel preview project ([`forge-app/ui/vercel.json`](../forge-app/ui/vercel.json)).
+2. **Forge Custom UI & Standalone Preview (Atlassian Forge Cloud + Vercel Project #2 — `reposcope-forge`):** `forge-app/ui/` hosted natively inside Atlassian Forge for Jira/Confluence/Rovo (`forge deploy`), plus a standalone Vercel preview at [reposcope-forge.vercel.app](https://reposcope-forge.vercel.app) ([`forge-app/ui/vercel.json`](../forge-app/ui/vercel.json)).
 3. **FastAPI + Forge Remote Backend (Render Free — `https://reposope.onrender.com`):** Single Python backend ([`render.yaml`](../render.yaml)) serving `/api/*` and `/api/forge/*` with RS256 Forge Invocation Token (JWKS) verification, kept warm 24/7 by [`.github/workflows/keepalive.yml`](../.github/workflows/keepalive.yml) pinging `/api/health` every 10 minutes.
 
 ---

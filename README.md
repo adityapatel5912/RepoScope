@@ -14,11 +14,21 @@
 
 ![RepoScope — Hybrid AI Architecture Banner](RepoScope%20Banner.png)
 
-## Watch the Demo Video
+## Codegeist 2026 — RepoScope for Atlassian (Jira, Confluence & Rovo)
 
-[![Watch RepoScope Demo on YouTube](Thumbnail.png)](https://youtu.be/zsLlan2SLMs?si=Esbc16LEIPBTud7L)
+> **Codegeist 2026 Deck:** [`RepoScope_Codegeist_2026_Deck.pdf`](RepoScope_Codegeist_2026_Deck.pdf) ([editable PPTX](RepoScope_Codegeist_2026_Deck.pptx)) · **Atlassian Site:** [reposcope-dev.atlassian.net](https://reposcope-dev.atlassian.net) · **Forge UI Preview:** [reposcope-forge.vercel.app](https://reposcope-forge.vercel.app) · **Main Web App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app) · **Forge Remote API:** [reposope.onrender.com/api/health](https://reposope.onrender.com/api/health) · **Setup Guide:** [`docs/FORGE_SETUP.md`](docs/FORGE_SETUP.md)
 
-> **YouTube Demo:** [Watch on YouTube](https://youtu.be/zsLlan2SLMs?si=Esbc16LEIPBTud7L) · **Live App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app) · **Local Render:** [`RepoScope_Launch_Demo.mp4`](RepoScope_Launch_Demo.mp4) · **Overview Deck:** [`RepoScope_Pitch_Deck.pdf`](RepoScope_Pitch_Deck.pdf)
+RepoScope brings deterministic Tree-sitter code graphs, **3-hop blast radius simulation**, **Jira Work ↔ Code cross-link graphs**, **6-engine security + taint auditing**, and **Rovo Architect Agent / Atlassian MCP (`rovo:mcp`) tools** natively into Jira and Confluence via Atlassian Forge (`ari:cloud:ecosystem::app/1eec6763-2050-41c5-bdb8-ed782811deb8`).
+
+![RepoScope for Atlassian — Graph-Grounded Forge Architecture](forge-architecture.png)
+
+![RepoScope Jira-to-Code 3-Hop Blast Radius & 99.8% Context Savings](jira-blast-radius-hero.png)
+
+---
+
+## Core Engine Overview
+
+> **Core v2.8 Demo:** [Watch on YouTube](https://youtu.be/zsLlan2SLMs?si=Esbc16LEIPBTud7L) · **Live App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app) · **Codegeist 2026 Deck:** [`RepoScope_Codegeist_2026_Deck.pdf`](RepoScope_Codegeist_2026_Deck.pdf)
 
 RepoScope builds a high-fidelity **Tree-sitter polyglot code graph** from a local workspace or remote GitHub repository, serving a single shared knowledge index across four unified interfaces:
 
@@ -439,7 +449,7 @@ RepoScope ships a native Atlassian Forge app in [`forge-app/manifest.yml`](forge
 ### 3-Part Free ($0) Deployment Topology
 
 1. **Main Web App (Vercel Project #1 — `repo-scope`):** [`frontend/`](frontend/vercel.json) deployed at `https://repo-scope-nu.vercel.app`, proxying `/api/*` to Render.
-2. **Forge Custom UI & Standalone Preview (Atlassian Forge Cloud + Vercel Project #2 — `reposcope-forge`):** `forge-app/ui/` hosted natively inside Atlassian Forge for Jira/Confluence/Rovo (`forge deploy`), plus a standalone Vercel preview project ([`forge-app/ui/vercel.json`](forge-app/ui/vercel.json)).
+2. **Forge Custom UI & Standalone Preview (Atlassian Forge Cloud + Vercel Project #2 — `reposcope-forge`):** `forge-app/ui/` hosted natively inside Atlassian Forge for Jira/Confluence/Rovo (`forge deploy`), plus a standalone Vercel preview at [reposcope-forge.vercel.app](https://reposcope-forge.vercel.app) ([`forge-app/ui/vercel.json`](forge-app/ui/vercel.json)).
 3. **FastAPI + Forge Remote Backend (Render Free — `reposope.onrender.com`):** Single Python backend ([`render.yaml`](render.yaml)) serving `/api/*` and `/api/forge/*` with RS256 Forge Invocation Token (JWKS) verification, kept warm 24/7 by our repo-owned keep-alive cronjob ([`.github/workflows/keepalive.yml`](.github/workflows/keepalive.yml) pinging `/api/health` every 10 minutes).
 
 See [`docs/FORGE_SETUP.md`](docs/FORGE_SETUP.md) for deployment, Forge installation links, and judge testing steps.
@@ -451,7 +461,7 @@ See [`docs/FORGE_SETUP.md`](docs/FORGE_SETUP.md) for deployment, Forge installat
 | Document | Purpose |
 |---|---|
 | [**Forge & Codegeist 2026 Setup**](docs/FORGE_SETUP.md) | Atlassian Forge deployment, Jira/Confluence/Rovo setup, and `rovo:mcp` + `SKILL.md` guide. |
-| [**Overview Pitch Deck**](RepoScope_Pitch_Deck.pdf) | Product overview slides ([editable PPTX](RepoScope_Pitch_Deck.pptx)). |
+| [**Codegeist 2026 Pitch Deck**](RepoScope_Codegeist_2026_Deck.pdf) | Light-themed Codegeist 2026 architecture & pitch deck ([editable PPTX](RepoScope_Codegeist_2026_Deck.pptx)). |
 | [**Architectural Walkthrough**](docs/WALKTHROUGH_V2.7_V2.8.md) | Comprehensive master walkthrough covering all V2.7 and V2.8 milestones (Phases 5-14A). |
 | [**Visual Verification Gallery**](docs/SHOTS_GALLERY.md) | Catalog of all 14 high-resolution 2x Retina UI and feature screenshots. |
 | [**API Specification**](docs/API.md) | Complete OpenAPI / FastAPI endpoint contracts, schemas, and payloads. |

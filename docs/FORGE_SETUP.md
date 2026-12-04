@@ -4,63 +4,84 @@ RepoScope brings deterministic polyglot **Tree-sitter code graphs**, **3-hop bla
 
 ---
 
-## Architecture Overview
+## Architecture & $0 Deployment Topology
 
 ```
-Atlassian Cloud (Free Developer Site: Jira + Confluence + Rovo)
-  ├── jira:projectPage (Custom UI)  ── Code Graph (Bitbucket/GitHub) · Jira Work Graph · Unified Jira ↔ Code Graph
-  ├── jira:issuePanel  (Custom UI)  ── 3-Hop Blast Radius · Impacted Tests · Sub-task & Brief Actions
-  ├── confluence:macro (Custom UI)  ── Live Architecture Snapshot, Hotspots & Onboarding Tiers
-  └── rovo:mcp + rovo:agent         ── 6 deterministic tools + open-source .agents/skills/*/SKILL.md
-         │
-         ▼  (@forge/bridge -> Forge nodejs22 resolver -> invokeRemote)
-Forge Remote (Render Free Tier: Python FastAPI `backend/`)
-  ├── backend/forge_auth.py         ── Verifies Atlassian Forge Invocation Token (FIT) via JWKS
+Atlassian Cloud (Test Site: https://reposcope-dev.atlassian.net · App ID: ari:cloud:ecosystem::app/1eec6763-2050-41c5-bdb8-ed782811deb8)
+  ├── jira:projectPage (reposcope-project-page)  ── Code Graph (Bitbucket/GitHub) · Jira Work Graph · Unified Jira ↔ Code Graph
+  ├── jira:issuePanel  (reposcope-issue-panel)   ── 3-Hop Blast Radius · Impacted Tests · Sub-task & Brief Actions
+  ├── macro            (reposcope-arch-macro)    ── Live Architecture Snapshot, Hotspots & Onboarding Tiers
+  └── rovo:mcp (reposcope-mcp-server) + rovo:agent (reposcope-architect-agent)
+         │                                       ── 6 action tools + open-source .agents/skills/*/SKILL.md
+         ▼  (@forge/bridge -> Forge nodejs22.x resolver -> invokeRemote)
+Forge Remote & FastAPI Backend (Render Free: https://reposope.onrender.com)
+  ├── backend/forge_auth.py         ── Verifies RS256 Forge Invocation Token (FIT) via JWKS
   ├── backend/forge_repo_pool.py    ── Thread-safe, repo_url-isolated LRU pool (GitHub & Bitbucket HTTPS)
   └── backend/api/routers/forge.py  ── /api/forge/* endpoints over RepoScope's shared graph engine
+         ▲
+         ├── Vercel Project #1 (repo-scope): frontend/ -> https://repo-scope-nu.vercel.app (proxies /api/* to Render)
+         ├── Vercel Project #2 (reposcope-forge): forge-app/ui/ standalone preview (forge-app/ui/vercel.json)
+         └── Keep-Alive Cron (.github/workflows/keepalive.yml): pings /api/health every 10 minutes 24/7
 ```
+
+### 3-Part Free ($0) Deployment Topology
+
+1. **Main Web App (Vercel Project #1 — `repo-scope`):** [`frontend/`](../frontend/vercel.json) deployed at `https://repo-scope-nu.vercel.app`, proxying `/api/*` to Render.
+2. **Forge Custom UI & Standalone Preview (Atlassian Forge Cloud + Vercel Project #2 — `reposcope-forge`):** `forge-app/ui/` hosted natively inside Atlassian Forge for Jira/Confluence/Rovo (`forge deploy`), plus a standalone Vercel preview project ([`forge-app/ui/vercel.json`](../forge-app/ui/vercel.json)).
+3. **FastAPI + Forge Remote Backend (Render Free — `https://reposope.onrender.com`):** Single Python backend ([`render.yaml`](../render.yaml)) serving `/api/*` and `/api/forge/*` with RS256 Forge Invocation Token (JWKS) verification, kept warm 24/7 by [`.github/workflows/keepalive.yml`](../.github/workflows/keepalive.yml) pinging `/api/health` every 10 minutes.
 
 ---
 
 ## Step 1: Deploy RepoScope Backend (Render Free Tier)
 
-1. Push/connect the `codegeist-2026` branch in Render using [`render.yaml`](../render.yaml) (`plan: free`).
+1. Push/connect the repository in Render using [`render.yaml`](../render.yaml) (`plan: free`, service `reposcope-api`, live at `https://reposope.onrender.com`).
 2. Verify dependencies in [`backend/requirements.txt`](../backend/requirements.txt) include `PyJWT[crypto]>=2.8.0`.
-3. Verify the deployment is live and on version `2.8.0` (not an older `1.0.0` deploy):
+3. Verify the deployment is live and healthy:
    ```bash
-   curl -i https://<your-render-host>/api/health
+   curl -i https://reposope.onrender.com/api/health
    ```
    Expected JSON contains `"status": "healthy"` and `"version": "2.8.0"`.
-4. After registering your Forge app in Step 2, set `FORGE_APP_ID` in Render's Environment tab (e.g. `ari:cloud:ecosystem::app/<uuid>`) and ensure `ENVIRONMENT=production` (never set `FORGE_DEV_BYPASS=1` in production).
+4. Ensure `FORGE_APP_ID=ari:cloud:ecosystem::app/1eec6763-2050-41c5-bdb8-ed782811deb8` and `ENVIRONMENT=production` are set in Render's Environment tab (with `FORGE_DEV_BYPASS=0` — never set `FORGE_DEV_BYPASS=1` in production).
+5. **24/7 Keep-Alive Cronjob:** Render Free spins down after 15 minutes of inactivity. Our repo-owned GitHub Actions workflow [`.github/workflows/keepalive.yml`](../.github/workflows/keepalive.yml) pings `https://reposope.onrender.com/api/health` every 10 minutes (`*/10 * * * *`) to keep the backend warm 24/7.
 
 ---
 
-## Step 2: Register, Build & Deploy the Forge App (`\$0`)
+## Step 2: Register, Build & Deploy the Forge App (`$0`)
 
-1. Sign up for a free **Atlassian Cloud Developer License** at `https://go.atlassian.com/cloud-dev` (gives you Jira, Confluence, and Rovo).
-2. Authenticate the Forge CLI:
+1. Sign up for a free **Atlassian Cloud Developer License** at `https://go.atlassian.com/cloud-dev` (target test site: `https://reposcope-dev.atlassian.net`).
+2. Authenticate the Forge CLI — either interactively (`forge login`) or non-interactively for CI/headless shells using your Atlassian API token:
    ```bash
+   # Interactive
    forge login
+
+   # Non-interactive (CI / headless)
+   export FORGE_EMAIL="<your-atlassian-email>"
+   export FORGE_API_TOKEN="<your-atlassian-api-token>"
    ```
-3. Build the Custom UI bundle and register your unique Forge App ID:
+3. Build the Custom UI bundle and install Forge dependencies:
    ```bash
    cd forge-app/ui
    npm install
    npm run build
    cd ..
    npm install
-   forge register
    ```
+   *(If registering a fresh app instead of deploying the existing RepoScope app, run `forge register`.)*
 4. Confirm [`forge-app/manifest.yml`](../forge-app/manifest.yml):
-   - `app.id` matches your registered ARI from `forge register`.
-   - `remotes[0].baseUrl` points to your live Render HTTPS URL (e.g. `https://<your-render-host>`).
-   - Set `FORGE_APP_ID` on Render to that exact `app.id`.
-5. Deploy to production and install onto your Atlassian Cloud Developer site:
+   - `app.id` is `ari:cloud:ecosystem::app/1eec6763-2050-41c5-bdb8-ed782811deb8` (or your registered ARI from `forge register`).
+   - `remotes[0].baseUrl` points to `https://reposope.onrender.com`.
+   - `FORGE_APP_ID` on Render matches `app.id`.
+5. Deploy to production and install onto your Atlassian Cloud Developer site (`https://reposcope-dev.atlassian.net`):
    ```bash
    forge deploy -e production
-   forge install --site <your-site>.atlassian.net --product jira --environment production
-   forge install --site <your-site>.atlassian.net --product confluence --environment production
+   forge install --site reposcope-dev.atlassian.net --product jira --environment production
+   forge install --site reposcope-dev.atlassian.net --product confluence --environment production
    ```
+
+### Optional: Vercel Deployments (`repo-scope` & `reposcope-forge`)
+
+- **Vercel Project #1 (`repo-scope`):** Deploy [`frontend/`](../frontend/vercel.json) to Vercel (`https://repo-scope-nu.vercel.app`) for the full RepoScope web app; `/api/:path*` rewrites directly to `https://reposope.onrender.com/api/:path*`.
+- **Vercel Project #2 (`reposcope-forge`):** Deploy [`forge-app/ui/`](../forge-app/ui/vercel.json) to Vercel for a standalone Custom UI preview outside the Jira/Confluence iframe.
 
 ---
 
@@ -94,7 +115,7 @@ Forge Remote (Render Free Tier: Python FastAPI `backend/`)
      - `pr-contract-shield/SKILL.md`
      - `onboarding-navigator/SKILL.md`
      - `dead-code-surgeon/SKILL.md`
-5. In **Confluence**, type `/RepoScope Architecture Snapshot` on any page to embed the live `confluence:macro`.
+5. In **Confluence**, type `/RepoScope Architecture Snapshot` on any page to embed the live `macro` (`reposcope-arch-macro`).
 
 ---
 

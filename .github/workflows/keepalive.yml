@@ -1,0 +1,29 @@
+name: Keep Render Backend Warm
+
+on:
+  schedule:
+    # Render Free spins down after 15 minutes of inactivity.
+    # Ping /api/health every 10 minutes to keep the backend warm 24/7.
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Render health endpoint
+        run: |
+          set -euo pipefail
+          URL="https://reposope.onrender.com/api/health"
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o /tmp/health.json -w "%{http_code}" --max-time 30 "$URL" || echo "000")
+            echo "Attempt $attempt -> HTTP $code"
+            if [ "$code" = "200" ]; then
+              cat /tmp/health.json
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Keep-alive ping failed after 3 attempts (last HTTP $code)" >&2
+          exit 1

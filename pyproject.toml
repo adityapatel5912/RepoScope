@@ -70,6 +70,7 @@ dependencies = [
     # `mcp.server.fastmcp.FastMCP`; this server is written against the
     # 1.x API. Do not lift this ceiling without a migration and a test.
     "mcp>=1.29.0,<2",
+    "PyJWT[crypto]>=2.8.0",
 ]
 
 [project.optional-dependencies]

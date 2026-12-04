@@ -17,6 +17,7 @@ ENV/
 # Node
 node_modules/
 dist/
+dist-tests/
 build/
 .vite/
 *.tsbuildinfo

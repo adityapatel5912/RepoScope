@@ -1,0 +1,55 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  theme: {
+    extend: {
+      colors: {
+        atlassian: {
+          bg: "#F7F8F9",
+          surface: "#FFFFFF",
+          border: "#DFE1E6",
+          ink: "#172B4D",
+          subtle: "#44546F",
+          muted: "#626F86",
+          blue: "#0C66E4",
+          blueHover: "#0055CC",
+          blueSoft: "#E9F2FF",
+          purple: "#6E5DC6",
+          purpleSoft: "#F3F0FF",
+          red: "#C9372C",
+          redSoft: "#FFECEB",
+          amber: "#946F00",
+          amberSoft: "#FFF7D6",
+          green: "#1F845A",
+          greenSoft: "#DCFFF1",
+        },
+      },
+      fontFamily: {
+        sans: [
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "Segoe UI",
+          "Roboto",
+          "Oxygen",
+          "Ubuntu",
+          "Cantarell",
+          "Fira Sans",
+          "Droid Sans",
+          "Helvetica Neue",
+          "sans-serif",
+        ],
+        mono: [
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "Monaco",
+          "Consolas",
+          "Liberation Mono",
+          "Courier New",
+          "monospace",
+        ],
+      },
+    },
+  },
+  plugins: [],
+};

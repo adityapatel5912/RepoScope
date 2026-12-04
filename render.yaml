@@ -23,6 +23,12 @@ services:
         value: codebase-memory-mcp
       - key: ALLOWED_ORIGINS
         sync: false
+      - key: ENVIRONMENT
+        value: production
+      - key: FORGE_DEV_BYPASS
+        value: "0"
+      - key: FORGE_APP_ID
+        value: ari:cloud:ecosystem::app/1eec6763-2050-41c5-bdb8-ed782811deb8
       - key: Models_OPENROUTER
         value: google/gemma-4-31b-it:free,qwen/qwen3.8-27b:free
       - key: Models_GROQ

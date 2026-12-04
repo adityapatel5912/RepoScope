@@ -14,11 +14,21 @@
 
 ![RepoScope — Hybrid AI Architecture Banner](RepoScope%20Banner.png)
 
-## Watch the Demo Video
+## Codegeist 2026 — RepoScope for Atlassian (Jira, Confluence & Rovo)
 
-[![Watch RepoScope Demo on YouTube](Thumbnail.png)](https://youtu.be/zsLlan2SLMs?si=Esbc16LEIPBTud7L)
+> **Codegeist 2026 Deck:** [`RepoScope_Codegeist_2026_Deck.pdf`](RepoScope_Codegeist_2026_Deck.pdf) ([editable PPTX](RepoScope_Codegeist_2026_Deck.pptx)) · **Atlassian Site:** [reposcope-dev.atlassian.net](https://reposcope-dev.atlassian.net) · **Forge UI Preview:** [reposcope-forge.vercel.app](https://reposcope-forge.vercel.app) · **Main Web App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app) · **Forge Remote API:** [reposope.onrender.com/api/health](https://reposope.onrender.com/api/health) · **Setup Guide:** [`docs/FORGE_SETUP.md`](docs/FORGE_SETUP.md)
 
-> **YouTube Demo:** [Watch on YouTube](https://youtu.be/zsLlan2SLMs?si=Esbc16LEIPBTud7L) · **Live App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app) · **Local Render:** [`RepoScope_Launch_Demo.mp4`](RepoScope_Launch_Demo.mp4) · **Overview Deck:** [`RepoScope_Pitch_Deck.pdf`](RepoScope_Pitch_Deck.pdf)
+RepoScope brings deterministic Tree-sitter code graphs, **3-hop blast radius simulation**, **Jira Work ↔ Code cross-link graphs**, **6-engine security + taint auditing**, and **Rovo Architect Agent / Atlassian MCP (`rovo:mcp`) tools** natively into Jira and Confluence via Atlassian Forge (`ari:cloud:ecosystem::app/1eec6763-2050-41c5-bdb8-ed782811deb8`).
+
+![RepoScope for Atlassian — Graph-Grounded Forge Architecture](forge-architecture.png)
+
+![RepoScope Jira-to-Code 3-Hop Blast Radius & 99.8% Context Savings](jira-blast-radius-hero.png)
+
+---
+
+## Core Engine Overview
+
+> **Core v2.8 Demo:** [Watch on YouTube](https://youtu.be/zsLlan2SLMs?si=Esbc16LEIPBTud7L) · **Live App:** [repo-scope-nu.vercel.app](https://repo-scope-nu.vercel.app) · **Codegeist 2026 Deck:** [`RepoScope_Codegeist_2026_Deck.pdf`](RepoScope_Codegeist_2026_Deck.pdf)
 
 RepoScope builds a high-fidelity **Tree-sitter polyglot code graph** from a local workspace or remote GitHub repository, serving a single shared knowledge index across four unified interfaces:
 
@@ -48,7 +58,7 @@ graph TD
         GraphStore --> ImpactSim["Explainable 3-Hop Impact Simulator (Structural + Semantic + Historical)"]
     end
 
-    subgraph APIs ["FastAPI Layer (backend/main.py & api/routers/)"]
+    subgraph APIs ["FastAPI + Forge Remote Backend (Render Free: reposope.onrender.com)"]
         APIsHealth["/api/health & /api/local/events (SSE)"]
         APIsTours["/api/tour/generate & /api/tour/export"]
         APIsOnboard["/api/onboard & /api/onboard/curriculum"]
@@ -57,17 +67,28 @@ graph TD
         APIsSim["/api/impact/analyze"]
         APIsSecurity["/api/security/scan & /api/security/sarif"]
         APIsScaffold["/api/scaffold & /api/scaffold/download-zip"]
+        APIsForge["/api/forge/* (RS256 Forge Invocation Token JWKS Auth)"]
     end
 
-    subgraph Frontends ["Unified Consumer Surfaces"]
-        ReactUI["Vite + React 18 Canvas UI (React Flow, D3 Hierarchy)"]
+    subgraph Frontends ["Unified Consumer Surfaces & $0 Deployment Topology"]
+        ReactUI["Main Web App: frontend/ (Vercel Project #1: repo-scope)"]
+        ForgeUI["Forge Custom UI: forge-app/ui/ (Atlassian Forge Cloud + Vercel Project #2: reposcope-forge)"]
+        ForgeSurfaces["Atlassian Forge Surfaces: jira:projectPage, jira:issuePanel, macro, rovo:agent, rovo:mcp"]
         VSCodeExt["VS Code Extension (reposcope-2.8.0.vsix)"]
         NPX_MCP["Node NPX Runner (npx reposcope-mcp)"]
         CLI["Python Typer CLI (reposcope, reposcope-ai)"]
     end
 
+    KeepAlive["24/7 Keep-Alive Cron (.github/workflows/keepalive.yml -> /api/health every 10m)"]
+
     Core --> APIs
-    APIs --> Frontends
+    APIs --> ReactUI
+    APIs --> VSCodeExt
+    APIs --> NPX_MCP
+    APIs --> CLI
+    APIsForge --> ForgeUI
+    ForgeUI --> ForgeSurfaces
+    KeepAlive -.-> APIsHealth
 ```
 
 Every surface reads the **exact same index**. A human inspecting a blast radius in the canvas, a terminal user running `reposcope security`, and an autonomous agent querying `reposcope-mcp` receive identical, mathematically consistent insights.
@@ -409,7 +430,29 @@ Provides live CodeLens caller counts, status bar blast radius risk gauges, and a
 | **LLM & Voice** | OpenRouter → Groq → NVIDIA NIM rotation (plus BYOK), OpenRouter TTS, Web Speech API |
 | **MCP** | Official Python MCP SDK, stdio + Streamable HTTP transport |
 | **Extension** | VS Code Extension API, WebviewViewProvider, CodeLens, status bar |
-| **Deployment** | Render (API), Vercel (frontend), Open VSX (extension) |
+| **Atlassian Forge** | Forge `nodejs22`, Jira (`projectPage`, `issuePanel`), Confluence (`macro`), Rovo (`rovo:agent`, `rovo:mcp`, 6 `action` tools), Forge Remote JWT/JWKS |
+| **Deployment** | Render Free (`reposope.onrender.com`), Vercel (`repo-scope` & `reposcope-forge`), Atlassian Forge Cloud, Open VSX (extension) |
+
+---
+
+## Atlassian Forge & Rovo MCP (Codegeist 2026)
+
+RepoScope ships a native Atlassian Forge app in [`forge-app/manifest.yml`](forge-app/manifest.yml) (App ID: `ari:cloud:ecosystem::app/1eec6763-2050-41c5-bdb8-ed782811deb8`, target test site: `https://reposcope-dev.atlassian.net`) connected to the Python engine via Forge Remote (`/api/forge/*`):
+
+### 4 Atlassian Forge Surfaces (`forge-app/manifest.yml`)
+
+- **Jira Project Control Plane (`jira:projectPage` — `reposcope-project-page`):** Toggle between **Code Graph (Bitbucket/GitHub)**, **Jira Work Graph** (Epics, Issues & Blockers via `/rest/api/3/search/jql`), and **Unified Jira ↔ Code Graph**, plus Hotspots/Bus Factor, Security & Taint diffs, and Onboarding Tiers.
+- **Jira Issue Blast Radius (`jira:issuePanel` — `reposcope-issue-panel`):** Auto-matches files/symbols from the Jira issue, renders 3-Hop Blast Radius + Impacted Tests, and creates **Security Sub-tasks** or posts **Impact Brief Comments** in 1 click.
+- **Confluence Architecture Macro (`macro` — `reposcope-arch-macro`):** Declared under `macro:` in `forge-app/manifest.yml`; embeds live Architecture Snapshots, Hotspots, and Onboarding Tiers in RFCs and docs.
+- **Rovo Architect Agent & Atlassian MCP (`rovo:agent` — `reposcope-architect-agent` + `rovo:mcp` — `reposcope-mcp-server`):** Exposes 6 `action` tools (`get-architecture-overview`, `calculate-blast-radius`, `get-ast-skeleton`, `get-hotspots`, `diff-interface-contracts`, `scan-repo-security`) designed to pair with RepoScope's 5 open-source [`SKILL.md`](.agents/skills) packs.
+
+### 3-Part Free ($0) Deployment Topology
+
+1. **Main Web App (Vercel Project #1 — `repo-scope`):** [`frontend/`](frontend/vercel.json) deployed at `https://repo-scope-nu.vercel.app`, proxying `/api/*` to Render.
+2. **Forge Custom UI & Standalone Preview (Atlassian Forge Cloud + Vercel Project #2 — `reposcope-forge`):** `forge-app/ui/` hosted natively inside Atlassian Forge for Jira/Confluence/Rovo (`forge deploy`), plus a standalone Vercel preview at [reposcope-forge.vercel.app](https://reposcope-forge.vercel.app) ([`forge-app/ui/vercel.json`](forge-app/ui/vercel.json)).
+3. **FastAPI + Forge Remote Backend (Render Free — `reposope.onrender.com`):** Single Python backend ([`render.yaml`](render.yaml)) serving `/api/*` and `/api/forge/*` with RS256 Forge Invocation Token (JWKS) verification, kept warm 24/7 by our repo-owned keep-alive cronjob ([`.github/workflows/keepalive.yml`](.github/workflows/keepalive.yml) pinging `/api/health` every 10 minutes).
+
+See [`docs/FORGE_SETUP.md`](docs/FORGE_SETUP.md) for deployment, Forge installation links, and judge testing steps.
 
 ---
 
@@ -417,7 +460,8 @@ Provides live CodeLens caller counts, status bar blast radius risk gauges, and a
 
 | Document | Purpose |
 |---|---|
-| [**Overview Pitch Deck**](RepoScope_Pitch_Deck.pdf) | Product overview slides ([editable PPTX](RepoScope_Pitch_Deck.pptx)). |
+| [**Forge & Codegeist 2026 Setup**](docs/FORGE_SETUP.md) | Atlassian Forge deployment, Jira/Confluence/Rovo setup, and `rovo:mcp` + `SKILL.md` guide. |
+| [**Codegeist 2026 Pitch Deck**](RepoScope_Codegeist_2026_Deck.pdf) | Light-themed Codegeist 2026 architecture & pitch deck ([editable PPTX](RepoScope_Codegeist_2026_Deck.pptx)). |
 | [**Architectural Walkthrough**](docs/WALKTHROUGH_V2.7_V2.8.md) | Comprehensive master walkthrough covering all V2.7 and V2.8 milestones (Phases 5-14A). |
 | [**Visual Verification Gallery**](docs/SHOTS_GALLERY.md) | Catalog of all 14 high-resolution 2x Retina UI and feature screenshots. |
 | [**API Specification**](docs/API.md) | Complete OpenAPI / FastAPI endpoint contracts, schemas, and payloads. |

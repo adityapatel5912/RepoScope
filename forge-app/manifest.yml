@@ -1,15 +1,16 @@
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/1eec6763-2050-41c5-bdb8-ed782811deb8
   runtime:
-    name: nodejs22
+    name: nodejs22.x
   compatibility:
     jira:
       required: true
     confluence:
       required: false
   rovo:
-    tag: reposcope
-    description: "Graph-grounded code blast radius, hotspots, and security intelligence for Jira & Rovo"
+    tag: reposcp
+    description: Graph-grounded code blast radius, hotspots, and security
+      intelligence for Jira & Rovo
     keywords:
       - code-graph
       - blast-radius
@@ -37,11 +38,12 @@ modules:
   jira:issuePanel:
     - key: reposcope-issue-panel
       title: RepoScope Blast Radius
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
       resource: reposcope-ui
       resolver:
         function: main-resolver
 
-  confluence:macro:
+  macro:
     - key: reposcope-arch-macro
       title: RepoScope Architecture Snapshot
       resource: reposcope-ui
@@ -52,7 +54,6 @@ modules:
   rovo:mcp:
     - key: reposcope-mcp-server
       name: RepoScope MCP Server
-      description: "Deterministic Tree-sitter code graph, 3-hop blast radius, hotspots, contract diffs, and security tools."
       tools:
         - get-architecture-overview
         - calculate-blast-radius
@@ -64,7 +65,8 @@ modules:
   rovo:agent:
     - key: reposcope-architect-agent
       name: RepoScope Architect
-      description: "Graph-grounded software architect that computes 3-hop blast radius, hotspots, contract diffs, and security posture."
+      description: "Graph-grounded software architect that computes 3-hop blast
+        radius, hotspots, contract diffs, and security posture."
       prompt: |
         You are RepoScope Architect, a deterministic code-intelligence assistant inside Jira and Atlassian Rovo.
         Always ground architectural claims, impact assessments, and security findings in the provided RepoScope tools.
@@ -89,13 +91,15 @@ modules:
       name: Get Architecture Overview
       function: rovo-action-handler
       actionVerb: GET
-      description: "Returns repository architectural layers, top hubs, entry points, and graph summary."
+      description: "Returns repository architectural layers, top hubs, entry points,
+        and graph summary."
       inputs:
         repo_url:
           title: Repository URL
           type: string
           required: false
-          description: "Public GitHub or Bitbucket HTTPS repository URL. Defaults to project config or demo repo."
+          description: "Public GitHub or Bitbucket HTTPS repository URL. Defaults to
+            project config or demo repo."
         max_depth:
           title: Max Depth
           type: integer
@@ -106,7 +110,8 @@ modules:
       name: Calculate Blast Radius
       function: rovo-action-handler
       actionVerb: GET
-      description: "Computes 1-to-3 hop reverse-BFS dependents, risk score, API boundaries, and test gaps for a file or symbol."
+      description: "Computes 1-to-3 hop reverse-BFS dependents, risk score, API
+        boundaries, and test gaps for a file or symbol."
       inputs:
         repo_url:
           title: Repository URL
@@ -133,7 +138,8 @@ modules:
       name: Get AST Skeleton
       function: rovo-action-handler
       actionVerb: GET
-      description: "Returns the Tree-sitter AST symbol skeleton (classes, functions, imports, signatures) for a file."
+      description: "Returns the Tree-sitter AST symbol skeleton (classes, functions,
+        imports, signatures) for a file."
       inputs:
         repo_url:
           title: Repository URL
@@ -150,7 +156,8 @@ modules:
       name: Get Code Hotspots
       function: rovo-action-handler
       actionVerb: GET
-      description: "Ranks high-churn, high-centrality hotspot files and bus-factor concentration risks."
+      description: "Ranks high-churn, high-centrality hotspot files and bus-factor
+        concentration risks."
       inputs:
         repo_url:
           title: Repository URL
@@ -167,7 +174,8 @@ modules:
       name: Diff Interface Contracts
       function: rovo-action-handler
       actionVerb: GET
-      description: "Detects exported interface and signature contract changes and finds impacted downstream consumers."
+      description: "Detects exported interface and signature contract changes and
+        finds impacted downstream consumers."
       inputs:
         repo_url:
           title: Repository URL
@@ -178,7 +186,8 @@ modules:
           title: File Path
           type: string
           required: true
-          description: "Target file path to check contract changes and downstream consumers."
+          description: "Target file path to check contract changes and downstream
+            consumers."
         patch:
           title: Unified Diff Patch
           type: string
@@ -188,13 +197,15 @@ modules:
           title: Include Consumers
           type: boolean
           required: false
-          description: "Whether to include downstream consumers of changed symbols (default true)."
+          description: "Whether to include downstream consumers of changed symbols
+            (default true)."
 
     - key: scan-repo-security
       name: Scan Repository Security
       function: rovo-action-handler
       actionVerb: GET
-      description: "Runs deterministic 6-engine security, secret, CVE, and cross-file taint scan on the repository."
+      description: "Runs deterministic 6-engine security, secret, CVE, and cross-file
+        taint scan on the repository."
       inputs:
         repo_url:
           title: Repository URL
